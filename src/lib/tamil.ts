@@ -1,11 +1,15 @@
 // approximate Tamil spelling of a romanised Tamil name; admins can override it
-const WORDS: Record<string, string> = { kumar: 'குமார்', raj: 'ராஜ்', devi: 'தேவி', lakshmi: 'லட்சுமி', rani: 'ராணி',
+const WORDS: Record<string, string> = { arun: 'அருண்', bala: 'பாலா', ganesh: 'கணேஷ்', ganesan: 'கணேசன்', karthik: 'கார்த்திக்', karthick: 'கார்த்திக்', mani: 'மணி', moorthy: 'மூர்த்தி', murthy: 'மூர்த்தி',
+  natarajan: 'நடராஜன்', perumal: 'பெருமாள்', pandian: 'பாண்டியன்', raja: 'ராஜா', rajan: 'ராஜன்', ramesh: 'ரமேஷ்', suresh: 'சுரேஷ்', senthil: 'செந்தில்', siva: 'சிவா',
+  subramani: 'சுப்பிரமணி', subramanian: 'சுப்பிரமணியன்', sundaram: 'சுந்தரம்', velu: 'வேலு', vel: 'வேல்', vijay: 'விஜய்', meena: 'மீனா', meenakshi: 'மீனாட்சி',
+  kavitha: 'கவிதா', latha: 'லதா', mala: 'மாலா', valli: 'வள்ளி', ponnu: 'பொன்னு', pandiammal: 'பாண்டியம்மாள்', muthu: 'முத்து', karuppan: 'கருப்பன்',
+  karuppaiah: 'கருப்பையா', ayyanar: 'அய்யனார்', palani: 'பழனி', velammal: 'வேலம்மாள்', seetha: 'சீதா', geetha: 'கீதா', sasikala: 'சசிகலா', kumar: 'குமார்', raj: 'ராஜ்', devi: 'தேவி', lakshmi: 'லட்சுமி', rani: 'ராணி',
   selvi: 'செல்வி', priya: 'பிரியா', ram: 'ராம்', krishnan: 'கிருஷ்ணன்', murugan: 'முருகன்', ammal: 'அம்மாள்', samy: 'சாமி', swamy: 'சாமி', chandrakala: 'சந்திரகலா', chandra: 'சந்திரா', kala: 'கலா', pandi: 'பாண்டி', saravanan: 'சரவணன்', kannan: 'கண்ணன்' };
 const LETTERS: Record<string, string> = { A: 'ஏ', B: 'பி', C: 'சி', D: 'டி', E: 'இ', G: 'ஜி', H: 'எச்', I: 'ஐ', J: 'ஜே', K: 'கே',
   L: 'எல்', M: 'எம்', N: 'என்', P: 'பி', R: 'ஆர்', S: 'எஸ்', T: 'டி', U: 'யு', V: 'வி', Y: 'ஒய்' };
 const VOWELS: [string, string, string][] = [['aa', 'ஆ', 'ா'], ['ai', 'ஐ', 'ை'], ['au', 'ஔ', 'ௌ'], ['ee', 'ஈ', 'ீ'], ['ii', 'ஈ', 'ீ'],
   ['oo', 'ஊ', 'ூ'], ['uu', 'ஊ', 'ூ'], ['a', 'அ', ''], ['i', 'இ', 'ி'], ['u', 'உ', 'ு'], ['e', 'எ', 'ெ'], ['o', 'ஒ', 'ொ']];
-const CONS: [string, string][] = [['ksh', 'க்ஷ'], ['ndr', 'ந்திர'], ['nth', 'ந்த'], ['ndh', 'ந்த'], ['nd', 'ண்ட'], ['ng', 'ங்க'], ['nk', 'ங்க'], ['nj', 'ஞ்ச'],
+const CONS: [string, string][] = [['ksh', 'க்ஷ'], ['ndr', 'ந்திர'], ['nth', 'ந்த'], ['ndh', 'ந்த'], ['nn', 'ன்ன'], ['tt', 'ட்ட'], ['pp', 'ப்ப'], ['kk', 'க்க'], ['nd', 'ண்ட'], ['ng', 'ங்க'], ['nk', 'ங்க'], ['nj', 'ஞ்ச'],
   ['zh', 'ழ'], ['th', 'த'], ['dh', 'த'], ['sh', 'ஷ'], ['ch', 'ச'], ['ph', 'ப'], ['bh', 'ப'], ['kh', 'க'], ['gh', 'க'],
   ['k', 'க'], ['g', 'க'], ['c', 'க'], ['q', 'க'], ['j', 'ஜ'], ['t', 'ட'], ['d', 'ட'], ['n', 'ன'], ['p', 'ப'], ['b', 'ப'], ['m', 'ம'],
   ['y', 'ய'], ['r', 'ர'], ['l', 'ல'], ['v', 'வ'], ['w', 'வ'], ['s', 'ச'], ['h', 'ஹ'], ['f', 'ஃப'], ['z', 'ஸ'], ['x', 'க்ஸ']];

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import GenerationFilter, { generationTree } from '../components/GenerationFilter';
+import GenerationFilter, { generationTree, foldedIn } from '../components/GenerationFilter';
 import { useAuth } from '../context/AuthContext';
 import { loadAllData, findRoots, findParents, findSpouses, buildTreeFromDb, buildFamilyView } from '../lib/api';
 import TreeView from '../components/TreeView';
@@ -80,7 +80,7 @@ export default function TreePage() {
       {actions}
       {!rootId && main && <GenerationFilter root={main} gen={pick.gen} picked={pick.ids} onChange={(gen, ids) => setPick({ gen, ids })} />}
       {!rootId && main && pick.gen > 0
-        ? <TreeView key={`g${pick.gen}-${pick.ids.join()}`} root={generationTree(main, pick.gen, pick.ids)} focusId={null} />
+        ? <TreeView key={`g${pick.gen}-${pick.ids.join()}`} root={generationTree(main, pick.gen, pick.ids)} initialCollapsed={foldedIn(main, pick.gen)} focusId={null} />
         : <TreeView root={tree} focusId={focus} />}
     </div>
   );

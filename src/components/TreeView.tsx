@@ -42,7 +42,7 @@ function nameLines(name: string, maxChars = 15): string[] {
   return line2 ? [line1 || words[0], line2] : [line1];
 }
 
-export default function TreeView({ root, focusId }: { root: TreeNode; focusId?: string | null }) {
+export default function TreeView({ root, focusId, initialCollapsed }: { root: TreeNode; focusId?: string | null; initialCollapsed?: string[] }) {
   const { ownPersonId, role } = useAuth();
   const isAdmin = role === 'admin' || role === 'super_admin';
   const down = useRef<[number, number] | null>(null);
@@ -62,7 +62,7 @@ export default function TreeView({ root, focusId }: { root: TreeNode; focusId?: 
   const zoomRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const gRef = useRef<SVGGElement>(null);
   const navigate = useNavigate();
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(initialCollapsed));
 
   const { nodes, links } = useMemo(() => {
     function filterTree(node: TreeNode): TreeNode {

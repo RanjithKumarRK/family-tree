@@ -18,7 +18,7 @@ export function generationTree(root: TreeNode, gen: number, picked: string[]): T
   const units = levelsOf(root)[gen - 1].filter(u => !picked.length || picked.includes(u.node.id));
   const tops = new Map<string, TreeNode>();
   for (const { node, parent } of units) {
-    const family = { ...node, children: node.children.map(c => ({ ...c, children: [] })) };
+    const family = node;
     if (!parent) { tops.set(node.id, family); continue; }
     const top = tops.get(parent.id) ?? { ...parent, children: [] };
     top.children.push(family);
@@ -58,4 +58,11 @@ export default function GenerationFilter({ root, gen, picked, onChange }:
       </details>}
     </div>
   );
+}
+
+export function foldedIn(root: TreeNode, gen: number): string[] {
+  const ids: string[] = [];
+  const walk = (n: TreeNode) => { if (n.children.length) ids.push(n.id); n.children.forEach(walk); };
+  levelsOf(root)[gen - 1].forEach(u => u.node.children.forEach(walk));
+  return ids;
 }
