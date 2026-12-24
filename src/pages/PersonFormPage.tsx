@@ -16,6 +16,7 @@ export default function PersonFormPage() {
   const { role, ownPersonId, editableIds, refreshRole } = useAuth();
   const [person, setPerson] = useState<Person | null>(null);
   const [form, setForm] = useState({ given_name: '', surname: '', sex: 'U', birth_date: '', birth_place: '', death_date: '', death_place: '', notes: '' });
+  const [living, setLiving] = useState(true);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -25,6 +26,7 @@ export default function PersonFormPage() {
     supabase.from('persons').select('*').eq('id', id).single().then(({ data }) => {
       const p = data as Person;
       setPerson(p);
+      setLiving(p.is_living !== false);
       setForm({
         given_name: p.given_name ?? '', surname: p.surname ?? '', sex: p.sex ?? 'U',
         birth_date: p.birth_date ?? '', birth_place: p.birth_place ?? '',
@@ -57,7 +59,8 @@ export default function PersonFormPage() {
     const payload: any = {
       given_name: form.given_name, surname: form.surname, sex: form.sex,
       birth_date: form.birth_date || null, birth_place: form.birth_place || null,
-      death_date: form.death_date || null, death_place: form.death_place || null,
+      is_living: living,
+      death_date: living ? null : form.death_date || null, death_place: living ? null : form.death_place || null,
       notes: form.notes || null, photo_url,
     };
     if (isDirect) {
@@ -93,10 +96,16 @@ export default function PersonFormPage() {
           <DateInput value={form.birth_date} onChange={v => set('birth_date', v)} />
           <label>Birth place</label>
           <input value={form.birth_place} onChange={e => set('birth_place', e.target.value)} />
+          <label>
+            <input type="checkbox" checked={living} onChange={e => setLiving(e.target.checked)} style={{ width: 'auto', marginRight: 8 }} />
+            This person is living
+          </label>
+          {!living && <>
           <label>Death date</label>
           <DateInput value={form.death_date} onChange={v => set('death_date', v)} />
           <label>Death place</label>
           <input value={form.death_place} onChange={e => set('death_place', e.target.value)} />
+          </>}
           <label>Notes</label>
           <textarea value={form.notes} onChange={e => set('notes', e.target.value)} />
           <label>Photo (optional)</label>
