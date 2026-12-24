@@ -80,11 +80,10 @@ export default function TreePage() {
       {actions}
       {!rootId && main && <GenerationFilter root={main} gen={pick.gen} picked={pick.ids} onChange={(gen, ids) => setPick({ gen, ids })} />}
       <div ref={el => { if (el && pick.ids.length) el.scrollIntoView({ block: 'start' }); }} key={`${pick.gen}-${pick.ids.join()}`}>
-        {!rootId && main && pick.ids.length > 0
-          // chosen families: the whole tree from the top, moved to and highlighting the choice
-          ? <TreeView root={main} focusId={pick.ids[0]} highlight={familyIds(main, pick.ids)} />
-          : !rootId && main && pick.gen > 0
-          ? <TreeView root={generationTree(main, pick.gen, [])} initialCollapsed={foldedIn(main, pick.gen)} focusId={null} />
+        {!rootId && main && pick.gen > 0
+          // only the chosen families (or the whole generation), folded so that + opens more
+          ? <TreeView root={generationTree(main, pick.gen, pick.ids)} initialCollapsed={foldedIn(main, pick.gen, pick.ids)}
+              focusId={pick.ids[0] ?? null} highlight={familyIds(main, pick.ids)} />
           : <TreeView root={tree} focusId={focus} />}
       </div>
     </div>

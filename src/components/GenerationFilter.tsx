@@ -76,10 +76,10 @@ export default function GenerationFilter({ root, gen, picked, onChange }:
   );
 }
 
-export function foldedIn(root: TreeNode, gen: number): string[] {
+export function foldedIn(root: TreeNode, gen: number, picked: string[]): string[] {
   const ids: string[] = [];
   const walk = (n: TreeNode) => { if (n.children.length) ids.push(n.id); n.children.forEach(walk); };
-  levelsOf(root)[gen - 1].forEach(u => u.node.children.forEach(walk));
+  levelsOf(root)[gen - 1].filter(u => !picked.length || picked.includes(u.node.id)).forEach(u => u.node.children.forEach(walk));
   return ids;
 }
 
