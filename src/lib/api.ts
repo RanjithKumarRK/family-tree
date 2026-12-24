@@ -1,7 +1,6 @@
 import { supabase } from './supabase';
 import type { Person, Family, FamilyChild, ChangeRequest, TreeNode } from './types';
 const PERSON_COLUMNS = 'id,given_name,surname,sex,birth_date,birth_place,death_date,death_place,is_living,notes,photo_url,user_id,created_by,updated_by,created_at,updated_at';
-const FAMILY_COLUMNS = 'id,husband_id,wife_id,marriage_date,marriage_place,marriage_status,notes,created_by,updated_by,created_at,updated_at';
 
 // Supabase caps one response (1000 rows by default): page through tables
 // so people are not silently lost once the tree grows past that.
@@ -19,10 +18,23 @@ async function fetchAll<T>(table: string, columns: string): Promise<T[]> {
 export async function loadAllData(): Promise<{ persons: Person[]; families: Family[]; familyChildren: FamilyChild[]; }> {
   const [persons, families, familyChildren] = await Promise.all([
     fetchAll<Person>('persons', PERSON_COLUMNS),
-    fetchAll<Family>('families', FAMILY_COLUMNS),
+    fetchAll<Family>('families', '*'),
     fetchAll<FamilyChild>('family_children', 'family_id,child_id,child_order'),
   ]);
-  return { persons, families, familyChildren };
+  return { persons, families: orderFamilies(families), familyChildren };
+}
+
+// marriages in the order added, dated ones oldest first; a manual order overrides both
+function orderFamilies(list: Family[]): Family[] {
+  const added = [...list].sort((a: any, b: any) => String(a.created_at).localeCompare(String(b.created_at)));
+  const key = (f: Family) => {
+    const m = f.marriage_date?.toUpperCase().match(/(?:(\d{1,2}) )?(?:([A-Z]{3}) )?(\d{4})/);
+    return m ? +m[3] * 10000 + ('JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC'.indexOf(m[2] ?? 'JAN') / 3 + 1) * 100 + +(m[1] ?? 0) : null;
+  };
+  const dated = added.filter(f => key(f) !== null).sort((a, b) => key(a)! - key(b)!);
+  let i = 0;
+  const manual = (f: any) => f.spouse_order ?? 999;
+  return added.map(f => key(f) === null ? f : dated[i++]).sort((a, b) => manual(a) - manual(b));
 }
 
 // Import placeholders ("Unknown", "Unkoown", "unknown 3") shown one way.

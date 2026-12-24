@@ -25,8 +25,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   async function loadUserMeta() {
+    const { data: auth } = await supabase.auth.getSession();
     const [roleRes, personRes, editable] = await Promise.all([
-      supabase.from('user_roles').select('role').maybeSingle(),
+      supabase.from('user_roles').select('role').eq('user_id', auth.session?.user.id ?? '00000000-0000-0000-0000-000000000000').maybeSingle(),
       supabase.rpc('get_my_person_id'),
       loadEditableIds(),
     ]);

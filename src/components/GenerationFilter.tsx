@@ -8,7 +8,7 @@ export function levelsOf(root: TreeNode) {
     node.children.forEach(c => walk(c, depth + 1, node));
   };
   walk(root, 0);
-  return levels.map(l => l.filter(x => x.node.spouses.length || x.node.children.length)).filter(l => l.length);
+  return levels; // unmarried people are listed too
 }
 
 const title = (n: TreeNode) => [n.person, ...n.spouses].map(p => p.given_name).join(' & ');

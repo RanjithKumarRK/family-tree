@@ -86,6 +86,15 @@ export default function PersonPage() {
     <Link to={`/person/${p.id}/edit`} className="btn sm secondary">✏️ Edit</Link>
   );
 
+  async function move(at: number, by: number) {
+    const ids = spouses.map(s => s.family.id);
+    [ids[at], ids[at + by]] = [ids[at + by], ids[at]];
+    setBusy(true); setMsg('');
+    const { error } = await supabase.rpc('set_spouse_order', { p_person: person!.id, p_families: ids });
+    setBusy(false);
+    if (error) setMsg(error.message); else setData(await loadAllData());
+  }
+
   const removeButton = (p: Person, what: string) => canRemove && (
     <button className="btn danger sm" disabled={busy} onClick={() => removeRelative(p, what)}>🗑️ Delete {what}</button>
   );
@@ -201,11 +210,16 @@ export default function PersonPage() {
       {spouses.length > 0 && (
         <div className="detail-section">
           <h3>Spouse{spouses.length > 1 ? 's' : ''} ({spouses.length})</h3>
-          {spouses.map(({ spouse, family }) => (
+          {spouses.map(({ spouse, family }, at) => (
             <div key={family.id}>
               <PersonLink p={spouse} />
               {removeButton(spouse, spouse.sex === 'F' ? 'wife' : spouse.sex === 'M' ? 'husband' : 'spouse')}
               {editButton(spouse)}
+              {spouses.length > 1 && !!user && (isAdmin || person.id === ownPersonId) && <div>
+                <small>Order {at + 1} </small>
+                <button type="button" className="btn sm secondary" disabled={busy || at === 0} onClick={() => move(at, -1)}>▲ Up</button>{' '}
+                <button type="button" className="btn sm secondary" disabled={busy || at === spouses.length - 1} onClick={() => move(at, 1)}>▼ Down</button>
+              </div>}
               <MarriageDate personId={person.id} spouseId={spouse.id} value={family.marriage_date}
                 canEdit={!!user && (role === 'admin' || role === 'super_admin' || person.id === ownPersonId)} />
             </div>
