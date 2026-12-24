@@ -1,3 +1,4 @@
+import TamilName from '../components/TamilName';
 import DateInput from '../components/DateInput';
 import { avatarOf } from '../lib/avatar';
 import { useEffect, useState } from 'react';
@@ -119,6 +120,7 @@ export default function PersonFormPage() {
         </div>
         {error && <div className="error-msg">{error}</div>}
       </form>
+      {person && <TamilName person={person} />}
     </div>
   );
 }

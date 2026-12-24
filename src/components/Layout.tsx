@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import { canApprove, canManageRoles } from '../lib/permissions';
+import Language from './Language';
 import SearchBar from './SearchBar';
 
 export default function Layout() {
@@ -48,6 +49,7 @@ export default function Layout() {
         <div className="brand"><span>🌳</span><span className="brand-title">Family Tree</span></div>
         <SearchBar />
         <div className="header-user">
+          <Language />
           {isLoggedIn && canApprove(role) && pendingCount > 0 && (
             <Link to="/change-requests" className="badge admin">{pendingCount}</Link>
           )}
