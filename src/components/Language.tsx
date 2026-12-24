@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { toTamil } from '../lib/tamil';
 
@@ -7,11 +7,12 @@ const isTamil = () => { try { return localStorage.getItem('lang') === 'ta'; } ca
 
 // translates the text already on screen, so every page is covered
 export default function Language() {
-  const tamil = isTamil();
+  const [tamil, setTamil] = useState(isTamil);
   useEffect(() => {
     if (!tamil) return;
     let observer: MutationObserver | undefined;
     let stopped = false;
+    const changed = new Map<Node, { en: string; ta: string }>(); // to switch back without reloading
     (async () => {
       let res: any = await supabase.from('persons').select('given_name,surname,given_name_ta,surname_ta');
       if (res.error) res = await supabase.from('persons').select('given_name,surname');
@@ -26,7 +27,7 @@ export default function Language() {
         }
       }
       saved.sort((a, b) => b[0].length - a[0].length);
-      const convert = (node: Node) => {
+      const translate = (node: Node) => {
         const text = node.nodeValue ?? '';
         const parent = node.parentElement;
         if (!/[A-Za-z]/.test(text) || text.includes('@') || !parent || ['SCRIPT', 'STYLE', 'TEXTAREA'].includes(parent.tagName)) return;
@@ -46,6 +47,12 @@ export default function Language() {
         }
         if (next !== text) node.nodeValue = next;
       };
+      const convert = (node: Node) => {
+        const en = node.nodeValue ?? '';
+        if (changed.get(node)?.ta === en) return; // our own change
+        translate(node);
+        if (node.nodeValue !== en) changed.set(node, { en, ta: node.nodeValue ?? '' });
+      };
       const walk = (root: Node) => {
         if (root.nodeType === Node.TEXT_NODE) return convert(root);
         root.childNodes.forEach(walk);
@@ -54,13 +61,17 @@ export default function Language() {
       observer = new MutationObserver(list => list.forEach(r => r.type === 'characterData' ? convert(r.target) : r.addedNodes.forEach(walk)));
       observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     })();
-    return () => { stopped = true; observer?.disconnect(); };
+    return () => {
+      stopped = true;
+      observer?.disconnect();
+      changed.forEach(({ en, ta }, node) => { if (node.nodeValue === ta) node.nodeValue = en; });
+    };
   }, [tamil]);
 
   return (
     <button type="button" className="lang-button" onClick={() => {
-      try { localStorage.setItem('lang', tamil ? 'en' : 'ta'); } catch { return; }
-      window.location.reload();
+      try { localStorage.setItem('lang', tamil ? 'en' : 'ta'); } catch { /* choice is just not remembered */ }
+      setTamil(!tamil);
     }}>{tamil ? 'English' : 'தமிழ்'}</button>
   );
 }
