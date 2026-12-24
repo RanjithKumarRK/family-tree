@@ -33,29 +33,45 @@ export function generationTree(root: TreeNode, gen: number, picked: string[]): T
 export default function GenerationFilter({ root, gen, picked, onChange }:
   { root: TreeNode; gen: number; picked: string[]; onChange: (gen: number, picked: string[]) => void }) {
   const [q, setQ] = useState('');
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<string[]>(picked);
   const levels = levelsOf(root);
   const units = gen ? levels[gen - 1].filter(u => title(u.node).toLowerCase().includes(q.trim().toLowerCase())) : [];
   return (
     <div className="card">
       <label>Generation</label>
-      <select value={gen} onChange={e => { setQ(''); onChange(+e.target.value, []); }}>
+      <select value={gen} onChange={e => { setQ(''); setDraft([]); setOpen(false); onChange(+e.target.value, []); }}>
         <option value={0}>Full tree</option>
         {levels.map((_, i) => <option key={i} value={i + 1}>Generation {i + 1}</option>)}
       </select>
-      {gen > 0 && <details>
-        <summary>Families: {picked.length ? `${picked.length} selected` : 'all'}</summary>
+      {gen > 0 && <>
+        <button type="button" className="btn sm secondary" onClick={() => { setDraft(picked); setOpen(!open); }}>
+          {open ? '▲ Close' : picked.length ? '✏️ Edit selection' : '▼ Choose family'}
+        </button>
+        {picked.length > 0 && <button type="button" className="btn sm secondary" onClick={() => { setDraft([]); setOpen(false); onChange(gen, []); }}>Clear</button>}
+      </>}
+      {gen > 0 && !open && picked.length > 0 && <div>
+        {levels[gen - 1].filter(u => picked.includes(u.node.id)).map(({ node }) => (
+          <button type="button" key={node.id} className="btn sm secondary"
+            onClick={() => { const rest = picked.filter(x => x !== node.id); setDraft(rest); onChange(gen, rest); }}>
+            {title(node)} ✕
+          </button>
+        ))}
+      </div>}
+      {gen > 0 && open && <div>
         <input placeholder="Search family" value={q} onChange={e => setQ(e.target.value)} />
-        {picked.length > 0 && <button type="button" className="btn sm secondary" onClick={() => onChange(gen, [])}>Clear</button>}
+        <button type="button" className="btn success" disabled={!draft.length && !picked.length}
+          onClick={() => { setOpen(false); setQ(''); onChange(gen, draft); }}>🔍 Show</button>
         <div style={{ maxHeight: 220, overflowY: 'auto' }}>
-          {units.map(({ node }) => (
+          {[...units].sort((a, b) => Number(picked.includes(b.node.id)) - Number(picked.includes(a.node.id))).map(({ node }) => (
             <label key={node.id} className="row" style={{ display: 'block' }}>
-              <input type="checkbox" style={{ width: 'auto', marginRight: 8 }} checked={picked.includes(node.id)}
-                onChange={e => onChange(gen, e.target.checked ? [...picked, node.id] : picked.filter(x => x !== node.id))} />
+              <input type="checkbox" style={{ width: 'auto', marginRight: 8 }} checked={draft.includes(node.id)}
+                onChange={e => setDraft(e.target.checked ? [...draft, node.id] : draft.filter(x => x !== node.id))} />
               {title(node)}
             </label>
           ))}
         </div>
-      </details>}
+      </div>}
     </div>
   );
 }
@@ -65,4 +81,10 @@ export function foldedIn(root: TreeNode, gen: number): string[] {
   const walk = (n: TreeNode) => { if (n.children.length) ids.push(n.id); n.children.forEach(walk); };
   levelsOf(root)[gen - 1].forEach(u => u.node.children.forEach(walk));
   return ids;
+}
+
+// the chosen people and their husbands or wives
+export function familyIds(root: TreeNode, picked: string[]): string[] {
+  return levelsOf(root).flat().filter(u => picked.includes(u.node.id))
+    .flatMap(u => [u.node.id, ...u.node.spouses.map(s => s.id)]);
 }

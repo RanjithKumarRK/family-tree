@@ -312,3 +312,4 @@ input[type=date] { width: 100%; min-height: 42px; }
 .list-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .list-table th, .list-table td { border: 1px solid #cbd5e1; padding: 6px; text-align: left; }
 .lang-button { border: 1px solid currentColor; background: transparent; color: inherit; border-radius: 8px; padding: 4px 8px; font-size: 0.8rem; }
+.tree-card.found { stroke: #f59e0b; stroke-width: 5px; fill: #fef3c7; }

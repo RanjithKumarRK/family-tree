@@ -42,7 +42,7 @@ function nameLines(name: string, maxChars = 15): string[] {
   return line2 ? [line1 || words[0], line2] : [line1];
 }
 
-export default function TreeView({ root, focusId, initialCollapsed }: { root: TreeNode; focusId?: string | null; initialCollapsed?: string[] }) {
+export default function TreeView({ root, focusId, initialCollapsed, highlight = [] }: { root: TreeNode; focusId?: string | null; initialCollapsed?: string[]; highlight?: string[] }) {
   const { ownPersonId, role } = useAuth();
   const isAdmin = role === 'admin' || role === 'super_admin';
   const down = useRef<[number, number] | null>(null);
@@ -156,7 +156,7 @@ export default function TreeView({ root, focusId, initialCollapsed }: { root: Tr
               <g transform={`translate(${left}, 0)`} className="tree-card-half"
                 {...tap(() => isAdmin || m.id === ownPersonId ? setPicked(m) : navigate(`/person/${m.id}`))}>
                 <rect width={CARD_W} height={NODE_H} rx={12}
-                  className={`tree-card ${m.sex === 'M' ? 'male' : m.sex === 'F' ? 'female' : 'unknown'} ${selectedId === m.id ? 'selected' : ''} ${!m.is_living ? 'deceased' : ''}`} />
+                  className={`tree-card ${m.sex === 'M' ? 'male' : m.sex === 'F' ? 'female' : 'unknown'} ${selectedId === m.id ? 'selected' : ''} ${highlight.includes(m.id) ? 'found' : ''} ${!m.is_living ? 'deceased' : ''}`} />
                 <image href={avatarOf(m)} x={CARD_W / 2 - 28} y={8} width={56} height={56} preserveAspectRatio="xMidYMid slice" style={{ clipPath: 'circle(50%)' }} />
                 {nameLines(displayName(m)).map((l, i) => (
                   <text key={i} x={CARD_W / 2} y={78 + i * 12} textAnchor="middle" className="tree-name">{l}</text>

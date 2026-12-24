@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import GenerationFilter, { generationTree, foldedIn } from '../components/GenerationFilter';
+import GenerationFilter, { generationTree, foldedIn, familyIds } from '../components/GenerationFilter';
 import { useAuth } from '../context/AuthContext';
 import { loadAllData, findRoots, findParents, findSpouses, buildTreeFromDb, buildFamilyView } from '../lib/api';
 import TreeView from '../components/TreeView';
@@ -79,9 +79,14 @@ export default function TreePage() {
       <h1 className="page-title">🌳 Family Tree</h1>
       {actions}
       {!rootId && main && <GenerationFilter root={main} gen={pick.gen} picked={pick.ids} onChange={(gen, ids) => setPick({ gen, ids })} />}
-      {!rootId && main && pick.gen > 0
-        ? <TreeView key={`g${pick.gen}-${pick.ids.join()}`} root={generationTree(main, pick.gen, pick.ids)} initialCollapsed={foldedIn(main, pick.gen)} focusId={null} />
-        : <TreeView root={tree} focusId={focus} />}
+      <div ref={el => { if (el && pick.ids.length) el.scrollIntoView({ block: 'start' }); }} key={`${pick.gen}-${pick.ids.join()}`}>
+        {!rootId && main && pick.ids.length > 0
+          // chosen families: the whole tree from the top, moved to and highlighting the choice
+          ? <TreeView root={main} focusId={pick.ids[0]} highlight={familyIds(main, pick.ids)} />
+          : !rootId && main && pick.gen > 0
+          ? <TreeView root={generationTree(main, pick.gen, [])} initialCollapsed={foldedIn(main, pick.gen)} focusId={null} />
+          : <TreeView root={tree} focusId={focus} />}
+      </div>
     </div>
   );
 }
