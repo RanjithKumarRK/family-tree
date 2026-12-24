@@ -9,6 +9,7 @@ import PersonFormPage from './pages/PersonFormPage';
 import AddPersonPage from './pages/AddPersonPage';
 import LinkParentsPage from './pages/LinkParentsPage';
 import ListPage from './pages/ListPage';
+import TamilNamesPage from './pages/TamilNamesPage';
 import AddMePage from './pages/AddMePage';
 import AddRelativePage from './pages/AddRelativePage';
 import ChangeRequestsPage from './pages/ChangeRequestsPage';
@@ -39,6 +40,7 @@ export default function App() {
             <Route path="/family/:id" element={<LinkParentsPage />} />
             <Route path="/link-parents" element={<LinkParentsPage />} />
             <Route path="/list/:kind" element={<ListPage />} />
+            <Route path="/tamil-names" element={<TamilNamesPage />} />
             <Route path="/add-me" element={<AddMePage />} />
             <Route path="/change-requests" element={<ChangeRequestsPage />} />
             <Route path="/settings" element={<SettingsPage />} />

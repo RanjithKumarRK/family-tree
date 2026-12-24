@@ -1,5 +1,5 @@
 // approximate Tamil spelling of a romanised Tamil name; admins can override it
-const WORDS: Record<string, string> = { arun: 'அருண்', bala: 'பாலா', ganesh: 'கணேஷ்', ganesan: 'கணேசன்', karthik: 'கார்த்திக்', karthick: 'கார்த்திக்', mani: 'மணி', moorthy: 'மூர்த்தி', murthy: 'மூர்த்தி',
+const WORDS: Record<string, string> = { kali: 'காளி', kaliammal: 'காளியம்மாள்', nadar: 'நாடார்', arun: 'அருண்', bala: 'பாலா', ganesh: 'கணேஷ்', ganesan: 'கணேசன்', karthik: 'கார்த்திக்', karthick: 'கார்த்திக்', mani: 'மணி', moorthy: 'மூர்த்தி', murthy: 'மூர்த்தி',
   natarajan: 'நடராஜன்', perumal: 'பெருமாள்', pandian: 'பாண்டியன்', raja: 'ராஜா', rajan: 'ராஜன்', ramesh: 'ரமேஷ்', suresh: 'சுரேஷ்', senthil: 'செந்தில்', siva: 'சிவா',
   subramani: 'சுப்பிரமணி', subramanian: 'சுப்பிரமணியன்', sundaram: 'சுந்தரம்', velu: 'வேலு', vel: 'வேல்', vijay: 'விஜய்', meena: 'மீனா', meenakshi: 'மீனாட்சி',
   kavitha: 'கவிதா', latha: 'லதா', mala: 'மாலா', valli: 'வள்ளி', ponnu: 'பொன்னு', pandiammal: 'பாண்டியம்மாள்', muthu: 'முத்து', karuppan: 'கருப்பன்',
@@ -34,10 +34,35 @@ function spell(word: string): string {
   return open ? out + '்' : out;
 }
 
+// spellings confirmed by an admin, and suggestions from Google (remembered on this device)
+const saved: Record<string, string> = {};
+let google: Record<string, string[]> = {};
+try { google = JSON.parse(localStorage.getItem('ta-google') ?? '{}'); } catch { /* start empty */ }
+
+export const remember = (rows: { en: string; ta: string }[]) => rows.forEach(r => { saved[r.en.toLowerCase()] = r.ta; });
+export const choicesFor = (word: string) => google[word.toLowerCase()] ?? [];
+
+export async function askGoogle(words: string[]) {
+  const todo = [...new Set(words.map(w => w.toLowerCase()))].filter(w => w.length > 1 && !saved[w] && !google[w]);
+  for (let i = 0; i < todo.length; i += 8) {
+    await Promise.all(todo.slice(i, i + 8).map(async w => {
+      try {
+        const res = await fetch(`https://inputtools.google.com/request?text=${encodeURIComponent(w)}&itc=ta-t-i0-und&num=6&ie=utf-8&oe=utf-8`,
+          { signal: AbortSignal.timeout(6000) });
+        const json = await res.json();
+        if (json[0] === 'SUCCESS' && json[1][0][1].length) google[w] = json[1][0][1];
+      } catch { /* the built-in spelling is used instead */ }
+    }));
+  }
+  try { localStorage.setItem('ta-google', JSON.stringify(google)); } catch { /* not remembered */ }
+}
+
 export function toTamil(name: string): string {
   if (name.length === 1) return LETTERS[name.toUpperCase()] ?? name;
   const w = name.toLowerCase();
+  if (saved[w]) return saved[w];
   if (WORDS[w]) return WORDS[w];
+  if (google[w]) return google[w][0];
   const end = Object.keys(WORDS).find(k => w.endsWith(k) && w.length > k.length + 1);
   return end ? spell(w.slice(0, -end.length)) + WORDS[end] : spell(w);
 }

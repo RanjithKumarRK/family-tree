@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 interface UserRow { user_id: string; name: string; email: string; role: string; }
@@ -34,6 +35,7 @@ export default function SettingsPage() {
   return (
     <div>
       <h1 className="page-title">⚙️ Settings</h1>
+      {seesAll && <Link to="/tamil-names" className="btn">Tamil spellings</Link>}
       <div className="card">
         <h3>{seesAll ? 'Registered users' : 'Admins'} ({users.length})</h3>
         <input placeholder="Search name or e-mail" value={q} onChange={e => setQ(e.target.value)} />
