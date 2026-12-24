@@ -8,7 +8,7 @@ import DateInput from '../components/DateInput';
 
 const ordinal = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 const empty = { name: '', sex: 'U', birth_date: '', other: '' };
-const emptySpouse = { id: '', name: '' };
+const emptySpouse = { id: '', name: '', married: '' };
 
 export default function LinkParentsPage() {
   const { ownPersonId, role } = useAuth();
@@ -68,6 +68,11 @@ export default function LinkParentsPage() {
         p_person: id, p_father: i === 0 ? father || null : null, p_mother: i === 0 ? mother || null : null,
         p_spouse: c.spouse || null, p_spouse_name: c.spouse ? null : c.name, p_children: c.children,
       });
+      const married = c.isNew ? added.find(x => c.spouse ? x.id === c.spouse : !x.id && x.name.trim() === c.name)?.married : '';
+      if (!error && married) {
+        const r = await supabase.rpc('set_marriage_date', { p_person: id, p_spouse: c.spouse || null, p_spouse_name: c.name, p_date: married });
+        if (r.error) alert('Saved, but the marriage date was not: ' + r.error.message);
+      }
       if (error) {
         setBusy(false);
         setError(i ? `${error.message}. Some entries were already saved: check this person's page before trying again.` : error.message);
@@ -108,6 +113,8 @@ export default function LinkParentsPage() {
               filter={p => p.id !== id && (me.sex === 'U' || p.sex !== me.sex) && !added.some(a => a.id === p.id)} />
             {!x.id && <><label>Not found? Type the name to create</label>
               <input value={x.name} onChange={e => setSpouse(i, 'name', e.target.value)} /></>}
+            <label>Marriage date (optional)</label>
+            <DateInput value={x.married} onChange={v => setSpouse(i, 'married', v)} />
           </div>
         ))}
         <button className="btn secondary" onClick={() => setAdded(l => [...l, emptySpouse])}>➕ Add another {partner.toLowerCase()}</button>

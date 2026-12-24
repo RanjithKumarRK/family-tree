@@ -4,10 +4,9 @@ import type { EditPermission, Role } from './types';
 let cachedEditableIds: Set<string> | null = null;
 
 export async function loadEditableIds(): Promise<Set<string>> {
-  if (cachedEditableIds) return cachedEditableIds;
-  const { data, error } = await supabase.rpc('get_editable_person_ids');
-  if (error) { cachedEditableIds = new Set(); }
-  else { cachedEditableIds = new Set<string>((data ?? []) as string[]); }
+  // own husband / wife and children (not cached: the family can change at any time)
+  const { data, error } = await supabase.rpc('my_family_ids');
+  cachedEditableIds = new Set<string>(error ? [] : ((data ?? []) as string[]));
   return cachedEditableIds;
 }
 
@@ -18,7 +17,7 @@ export function canEditPerson(
   editableIds: Set<string>, role: Role
 ): EditPermission {
   if (role === 'admin' || role === 'super_admin') return 'direct';
-  if (targetId === ownPersonId) return 'direct';
+  if (targetId === ownPersonId || editableIds.has(targetId)) return 'direct';
   return 'none';
 }
 

@@ -1,3 +1,4 @@
+import MarriageDate from '../components/MarriageDate';
 import TamilName from '../components/TamilName';
 import { avatarOf } from '../lib/avatar';
 import { useEffect, useState } from 'react';
@@ -81,6 +82,10 @@ export default function PersonPage() {
     setMsg(`Deleted: ${all.map(label).join(', ')}`);
   }
 
+  const editButton = (p: Person) => !!user && canEditPerson(p.id, ownPersonId, editableIds, role) === 'direct' && (
+    <Link to={`/person/${p.id}/edit`} className="btn sm secondary">✏️ Edit</Link>
+  );
+
   const removeButton = (p: Person, what: string) => canRemove && (
     <button className="btn danger sm" disabled={busy} onClick={() => removeRelative(p, what)}>🗑️ Delete {what}</button>
   );
@@ -133,7 +138,7 @@ export default function PersonPage() {
           {perm === 'direct' && (
             <>
               <Link to={`/person/${person.id}/edit`} className="btn">✏️ Edit</Link>
-              <Link to={`/family/${person.id}`} className="btn success">👨‍👩‍👧 Add parents / spouse / children</Link>
+              {(role === 'admin' || role === 'super_admin' || person.id === ownPersonId) && <Link to={`/family/${person.id}`} className="btn success">👨‍👩‍👧 Add parents / spouse / children</Link>}
               {(role === 'admin' || role === 'super_admin') && <button className="btn danger" onClick={handleDelete} disabled={busy}>🗑️ Delete</button>}
             </>
           )}
@@ -200,7 +205,9 @@ export default function PersonPage() {
             <div key={family.id}>
               <PersonLink p={spouse} />
               {removeButton(spouse, spouse.sex === 'F' ? 'wife' : spouse.sex === 'M' ? 'husband' : 'spouse')}
-              {family.marriage_date && <div style={{ fontSize: '0.8rem', color: '#64748b', padding: '0 10px' }}>Married {family.marriage_date}{family.marriage_place && `, ${family.marriage_place}`}</div>}
+              {editButton(spouse)}
+              <MarriageDate personId={person.id} spouseId={spouse.id} value={family.marriage_date}
+                canEdit={!!user && (role === 'admin' || role === 'super_admin' || person.id === ownPersonId)} />
             </div>
           ))}
         </div>
@@ -214,6 +221,7 @@ export default function PersonPage() {
             return (
               <div key={p.id}><small>{i + 1}.</small> <PersonLink p={p} />
                 {other && <small> {`${p.sex === 'M' ? 'Son' : p.sex === 'F' ? 'Daughter' : 'Child'} of ${other.given_name} ${other.surname}`}</small>}
+                {' '}{editButton(p)}
                 {' '}{removeButton(p, p.sex === 'M' ? 'son' : p.sex === 'F' ? 'daughter' : 'child')}
               </div>
             );
