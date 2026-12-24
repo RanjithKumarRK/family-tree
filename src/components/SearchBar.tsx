@@ -13,7 +13,7 @@ export default function SearchBar() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   useEffect(() => {
-    supabase.from('persons').select('*').then(({ data }) => setPersons((data ?? []) as Person[]));
+    supabase.from('persons').select('id,given_name,surname,sex,birth_date,is_living').then(({ data }) => setPersons((data ?? []) as Person[]));
   }, []);
   const results = useMemo(() => {
     const query = q.trim().toLowerCase();

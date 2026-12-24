@@ -306,3 +306,8 @@ input[type=date] { width: 100%; min-height: 42px; }
 .print-sheet { display: none; }
 @media print { body * { visibility: hidden; } .print-sheet, .print-sheet * { visibility: visible; color: #000; }
   .print-sheet { display: block; position: absolute; left: 0; top: 0; width: 100%; } }
+
+.tree-controls { position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; gap: 8px; z-index: 2; }
+.tree-controls button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--border, #e2e8f0); background: rgba(255,255,255,0.95); font-size: 1.2rem; line-height: 1; cursor: pointer; box-shadow: 0 1px 4px rgba(15,23,42,0.15); }
+.list-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.list-table th, .list-table td { border: 1px solid #cbd5e1; padding: 6px; text-align: left; }

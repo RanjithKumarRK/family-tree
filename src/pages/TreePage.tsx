@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import GenerationFilter, { generationTree } from '../components/GenerationFilter';
 import { useAuth } from '../context/AuthContext';
 import { loadAllData, findRoots, findParents, findSpouses, buildTreeFromDb, buildFamilyView } from '../lib/api';
 import TreeView from '../components/TreeView';
@@ -9,6 +10,8 @@ export default function TreePage() {
   const { rootId } = useParams<{ rootId?: string }>();
   const [tree, setTree] = useState<TreeNode | null>(null);
   const [error, setError] = useState('');
+  const [pick, setPick] = useState<{ gen: number; ids: string[] }>({ gen: 0, ids: [] });
+  const [main, setMain] = useState<TreeNode | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
   const { session, ownPersonId, role } = useAuth();
 
@@ -46,6 +49,12 @@ export default function TreePage() {
           rid = sizes[0]?.id;
         }
         setFocus(target ?? rid ?? null);
+        // generations are counted from the top of the largest tree
+        const roots = findRoots(data.persons, data.familyChildren)
+          .map(r => buildTreeFromDb(data.persons, data.families, data.familyChildren, r.id))
+          .filter((x): x is TreeNode => !!x);
+        const count = (n: TreeNode): number => n.children.reduce((s, c) => s + count(c), 1);
+        setMain(roots.sort((a, b) => count(b) - count(a))[0] ?? null);
         if (!rid) { setError('No root person found.'); return; }
         const t = (rootId ? buildFamilyView(data.persons, data.families, data.familyChildren, rootId)
           : buildTreeFromDb(data.persons, data.families, data.familyChildren, rid!));
@@ -69,7 +78,10 @@ export default function TreePage() {
     <div>
       <h1 className="page-title">🌳 Family Tree</h1>
       {actions}
-      <TreeView root={tree} focusId={focus} />
+      {!rootId && main && <GenerationFilter root={main} gen={pick.gen} picked={pick.ids} onChange={(gen, ids) => setPick({ gen, ids })} />}
+      {!rootId && main && pick.gen > 0
+        ? <TreeView key={`g${pick.gen}-${pick.ids.join()}`} root={generationTree(main, pick.gen, pick.ids)} focusId={null} />
+        : <TreeView root={tree} focusId={focus} />}
     </div>
   );
 }

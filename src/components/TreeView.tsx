@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import { useNavigate } from 'react-router-dom';
 import type { TreeNode, Person } from '../lib/types';
+import { displayName } from '../lib/api';
 import { avatarOf } from '../lib/avatar';
 import { useAuth } from '../context/AuthContext';
 
@@ -28,6 +29,19 @@ function findChildrenCount(node: TreeNode, targetId: string): number {
   return -1;
 }
 
+function nameLines(name: string, maxChars = 15): string[] {
+  if (name.length <= maxChars) return [name];
+  const words = name.split(' ');
+  if (words.length === 1) return [name.slice(0, maxChars - 1) + '…'];
+  let line1 = ''; let i = 0;
+  while (i < words.length && (line1 + ' ' + words[i]).trim().length <= maxChars) {
+    line1 = (line1 + ' ' + words[i]).trim(); i++;
+  }
+  const rest = words.slice(i).join(' ');
+  const line2 = rest.length > maxChars ? rest.slice(0, maxChars - 1) + '…' : rest;
+  return line2 ? [line1 || words[0], line2] : [line1];
+}
+
 export default function TreeView({ root, focusId }: { root: TreeNode; focusId?: string | null }) {
   const { ownPersonId, role } = useAuth();
   const isAdmin = role === 'admin' || role === 'super_admin';
@@ -45,6 +59,7 @@ export default function TreeView({ root, focusId }: { root: TreeNode; focusId?: 
   const selectedId = picked?.id ?? focusId;
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const zoomRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const gRef = useRef<SVGGElement>(null);
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -60,8 +75,8 @@ export default function TreeView({ root, focusId }: { root: TreeNode; focusId?: 
       .separation((a, b) => (widthOf(a.data) + widthOf(b.data)) / 2 + (a.parent === b.parent ? 40 : 80));
     layout(hierarchy);
     return {
-      nodes: hierarchy.descendants() as any[],
-      links: hierarchy.links() as any[],
+      nodes: (hierarchy.descendants() as any[]).filter(n => !n.data.id.startsWith('__')),
+      links: (hierarchy.links() as any[]).filter(l => !l.source.data.id.startsWith('__')),
     };
   }, [root, collapsed]);
 
@@ -72,6 +87,7 @@ export default function TreeView({ root, focusId }: { root: TreeNode; focusId?: 
     const g = d3.select(gEl);
     const zoom = d3.zoom<SVGSVGElement, unknown>().scaleExtent([0.15, 4])
       .on('zoom', (e) => { g.attr('transform', e.transform); });
+    zoomRef.current = zoom;
     svg.call(zoom);
     const key = `${root.id}|${focusId}`;
     if (lastFocus.current !== key) {
@@ -85,6 +101,11 @@ export default function TreeView({ root, focusId }: { root: TreeNode; focusId?: 
     }
     return () => { svg.on('.zoom', null); };
   }, [nodes, root.id, focusId]);
+
+  function zoomBy(factor: number) {
+    const svgEl = svgRef.current, zoom = zoomRef.current;
+    if (svgEl && zoom) d3.select(svgEl).transition().duration(300).call(zoom.scaleBy, factor);
+  }
 
   function toggleCollapse(id: string) {
     setCollapsed(prev => {
@@ -137,8 +158,10 @@ export default function TreeView({ root, focusId }: { root: TreeNode; focusId?: 
                 <rect width={CARD_W} height={NODE_H} rx={12}
                   className={`tree-card ${m.sex === 'M' ? 'male' : m.sex === 'F' ? 'female' : 'unknown'} ${selectedId === m.id ? 'selected' : ''} ${!m.is_living ? 'deceased' : ''}`} />
                 <image href={avatarOf(m)} x={CARD_W / 2 - 28} y={8} width={56} height={56} preserveAspectRatio="xMidYMid slice" style={{ clipPath: 'circle(50%)' }} />
-                <text x={CARD_W / 2} y={82} textAnchor="middle" className="tree-name">{(m.given_name || '—').slice(0, 16)}</text>
-                <text x={CARD_W / 2} y={98} textAnchor="middle" className="tree-dates">{formatDates(m)}</text>
+                {nameLines(displayName(m)).map((l, i) => (
+                  <text key={i} x={CARD_W / 2} y={78 + i * 12} textAnchor="middle" className="tree-name">{l}</text>
+                ))}
+                <text x={CARD_W / 2} y={103} textAnchor="middle" className="tree-dates">{formatDates(m)}</text>
                 {label && <text x={CARD_W / 2} y={-6} textAnchor="middle" className="tree-dates">{label}</text>}
               </g>
             );
@@ -170,7 +193,11 @@ export default function TreeView({ root, focusId }: { root: TreeNode; focusId?: 
           <button className="btn sm secondary" onClick={() => setPicked(null)}>✕</button>
         </div>
       )}
-      <div className="tree-hint">Scroll to zoom · Drag to pan · Tap card or ± to expand</div>
+      <div className="tree-controls">
+        <button type="button" aria-label="Zoom in" onClick={() => zoomBy(1.3)}>+</button>
+        <button type="button" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.3)}>−</button>
+      </div>
+      <div className="tree-hint">Pinch / scroll to zoom · Drag to pan · Tap a card · ± expands a branch</div>
     </div>
   );
 }

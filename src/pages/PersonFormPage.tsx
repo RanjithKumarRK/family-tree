@@ -5,6 +5,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { canEditPerson } from '../lib/permissions';
+import PhotoCrop from '../components/PhotoCrop';
 import { submitChangeRequest, updatePersonDirect, uploadPhoto } from '../lib/api';
 import type { Person } from '../lib/types';
 
@@ -110,7 +111,7 @@ export default function PersonFormPage() {
           <textarea value={form.notes} onChange={e => set('notes', e.target.value)} />
           <label>Photo (optional)</label>
           {<img src={avatarOf(person)} alt="" className="person-photo" style={{ marginBottom: 8 }} />}
-          <input type="file" accept="image/*" onChange={e => setPhotoFile(e.target.files?.[0] ?? null)} />
+          <PhotoCrop onChange={setPhotoFile} />
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button type="submit" className="btn" disabled={busy}>{busy ? 'Saving...' : isDirect ? 'Save' : 'Submit for approval'}</button>

@@ -1,21 +1,37 @@
 import { supabase } from './supabase';
 import type { Person, Family, FamilyChild, ChangeRequest, TreeNode } from './types';
+const PERSON_COLUMNS = 'id,given_name,surname,sex,birth_date,birth_place,death_date,death_place,is_living,notes,photo_url,user_id,created_by,updated_by,created_at,updated_at';
+const FAMILY_COLUMNS = 'id,husband_id,wife_id,marriage_date,marriage_place,marriage_status,notes,created_by,updated_by,created_at,updated_at';
+
+// Supabase caps one response (1000 rows by default): page through tables
+// so people are not silently lost once the tree grows past that.
+async function fetchAll<T>(table: string, columns: string): Promise<T[]> {
+  const pageSize = 1000;
+  const rows: T[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase.from(table).select(columns).order(table === 'family_children' ? 'family_id' : 'id').order(table === 'family_children' ? 'child_id' : 'id').range(from, from + pageSize - 1);
+    if (error) throw error;
+    rows.push(...((data ?? []) as T[]));
+    if (!data || data.length < pageSize) return rows;
+  }
+}
 
 export async function loadAllData(): Promise<{ persons: Person[]; families: Family[]; familyChildren: FamilyChild[]; }> {
-  const [pr, fr, frc] = await Promise.all([
-    supabase.from('persons').select('*'),
-    supabase.from('families').select('*'),
-    supabase.from('family_children').select('*'),
+  const [persons, families, familyChildren] = await Promise.all([
+    fetchAll<Person>('persons', PERSON_COLUMNS),
+    fetchAll<Family>('families', FAMILY_COLUMNS),
+    fetchAll<FamilyChild>('family_children', 'family_id,child_id,child_order'),
   ]);
-  if (pr.error) throw pr.error;
-  if (fr.error) throw fr.error;
-  if (frc.error) throw frc.error;
-  return {
-    persons: (pr.data ?? []) as Person[],
-    families: (fr.data ?? []) as Family[],
-    familyChildren: (frc.data ?? []) as FamilyChild[],
-  };
+  return { persons, families, familyChildren };
 }
+
+// Import placeholders ("Unknown", "Unkoown", "unknown 3") shown one way.
+export function displayName(p: { given_name: string; surname?: string }): string {
+  const given = (p.given_name ?? '').trim();
+  if (/^un+k?nown/i.test(given) || /^unkoown/i.test(given)) return 'Name theriyala';
+  return [given, (p.surname ?? '').trim()].filter(Boolean).join(' ') || 'Name theriyala';
+}
+
 
 export function findRoots(persons: Person[], familyChildren: FamilyChild[]): Person[] {
   const childIds = new Set(familyChildren.map(fc => fc.child_id));
