@@ -1,10 +1,29 @@
+import { loadAllData } from '../lib/api';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getPendingRequests, approveRequest, declineRequest } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import type { ChangeRequest } from '../lib/types';
 
+const LABELS: Record<string, string> = { given_name: 'Given name', surname: 'Surname', sex: 'Sex', birth_date: 'Born',
+  birth_place: 'Birth place', death_date: 'Died', death_place: 'Death place', notes: 'Notes', photo_url: 'Photo' };
+
+function Details({ payload, names }: { payload: Record<string, any>; names: Map<string, string> }) {
+  const rel = payload.relationship;
+  return (
+    <div style={{ fontSize: '0.85rem', padding: 8 }}>
+      {rel && <div><b>Add as:</b> {rel.kind} of {names.get(rel.anchor_id) ?? 'selected person'}</div>}
+      {(payload.person_id || payload.id) && <div><b>Person:</b> {names.get(payload.person_id ?? payload.id) ?? 'removed'}</div>}
+      {Object.entries(LABELS).filter(([k]) => payload[k]).map(([k, label]) => (
+        <div key={k}><b>{label}:</b> {k === 'photo_url' ? <img src={payload[k]} alt="" width={60} /> : String(payload[k])}</div>
+      ))}
+    </div>
+  );
+}
+
 export default function ChangeRequestsPage() {
+  const [names, setNames] = useState(new Map<string, string>());
+  useEffect(() => { loadAllData().then(d => setNames(new Map(d.persons.map(p => [p.id, `${p.given_name} ${p.surname}`])))); }, []);
   const { role, refreshRole } = useAuth();
   const [requests, setRequests] = useState<ChangeRequest[]>([]);
   const [busy, setBusy] = useState(false);
@@ -46,7 +65,7 @@ export default function ChangeRequestsPage() {
               </div>
               <details style={{ marginTop: 6 }}>
                 <summary style={{ cursor: 'pointer', fontSize: '0.85rem', color: '#64748b' }}>Show details</summary>
-                <pre style={{ fontSize: '0.75rem', background: '#f1f5f9', padding: 8, borderRadius: 6, overflow: 'auto' }}>{JSON.stringify(r.payload, null, 2)}</pre>
+                <Details payload={r.payload} names={names} />
               </details>
             </div>
             <div style={{ display: 'flex', gap: 6 }}>

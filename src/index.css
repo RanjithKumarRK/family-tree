@@ -297,3 +297,12 @@ label { display: block; font-size: 0.85rem; font-weight: 600; color: #475569; ma
   .person-photo { width: 70px; height: 70px; }
   .login-card { padding: 32px 24px; }
 }
+.tree-container { position: relative; }
+.tree-actions { position: fixed; z-index: 50; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: #fff; color: #0f172a; padding: 10px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+input[type=date] { width: 100%; min-height: 42px; }
+.option { display: block; width: 100%; text-align: left; padding: 10px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; }
+.picked { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.row { padding: 8px 0; border-bottom: 1px solid #e2e8f0; }
+.print-sheet { display: none; }
+@media print { body * { visibility: hidden; } .print-sheet, .print-sheet * { visibility: visible; color: #000; }
+  .print-sheet { display: block; position: absolute; left: 0; top: 0; width: 100%; } }

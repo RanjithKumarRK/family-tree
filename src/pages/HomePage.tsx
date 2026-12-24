@@ -41,14 +41,14 @@ export default function HomePage() {
         </div>
       )}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12, marginBottom: 20 }}>
-        <div className="card" style={{ textAlign: 'center' }}>
+        <Link to="/list/people" className="card" style={{ textAlign: 'center' }}>
           <div style={{ fontSize: '2rem', fontWeight: 700 }}>{stats.persons}</div>
           <div style={{ fontSize: '0.85rem', color: '#64748b' }}>People</div>
-        </div>
-        <div className="card" style={{ textAlign: 'center' }}>
+        </Link>
+        <Link to="/list/families" className="card" style={{ textAlign: 'center' }}>
           <div style={{ fontSize: '2rem', fontWeight: 700 }}>{stats.families}</div>
           <div style={{ fontSize: '0.85rem', color: '#64748b' }}>Families</div>
-        </div>
+        </Link>
         <div className="card" style={{ textAlign: 'center' }}>
           <div style={{ fontSize: '2rem', fontWeight: 700 }}>{pending.length}</div>
           <div style={{ fontSize: '0.85rem', color: '#64748b' }}>My pending</div>

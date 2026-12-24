@@ -2,59 +2,53 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 
-interface UserRow { user_id: string; role: string; }
+interface UserRow { user_id: string; name: string; email: string; role: string; }
+const LABEL: Record<string, string> = { super_admin: 'Super admin', admin: 'Admin', user: 'User' };
 
 export default function SettingsPage() {
   const { role, refreshRole } = useAuth();
   const [users, setUsers] = useState<UserRow[]>([]);
+  const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const isSuper = role === 'super_admin';
+  const seesAll = isSuper || role === 'admin';
 
   async function load() {
-    const { data } = await supabase.from('user_roles').select('*').order('created_at');
-    setUsers((data ?? []) as UserRow[]);
+    const { data, error } = await supabase.rpc('list_users');
+    if (error) setError(error.message); else setUsers((data ?? []) as UserRow[]);
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [role]);
 
-  async function setRole(userId: string, newRole: 'admin' | 'user') {
-    if (!confirm(`Set this user to ${newRole}?`)) return;
-    setBusy(true);
-    const { error } = await supabase.from('user_roles')
-      .update({ role: newRole, promoted_by: (await supabase.auth.getUser()).data.user?.id, promoted_at: new Date().toISOString() })
-      .eq('user_id', userId);
+  async function setRole(u: UserRow, newRole: 'admin' | 'user') {
+    if (!confirm(newRole === 'admin' ? `Make ${u.name} (${u.email}) an admin?` : `Remove admin rights from ${u.name} (${u.email})?`)) return;
+    setBusy(true); setError('');
+    const { error } = await supabase.rpc('set_user_role', { p_user: u.user_id, p_role: newRole });
     setBusy(false);
-    if (error) { alert('Error: ' + error.message); return; }
+    if (error) { setError(error.message); return; }
     await load(); await refreshRole();
   }
 
-  if (role !== 'super_admin') return <div className="card">Only super admins can manage roles.</div>;
+  const shown = users.filter(u => `${u.name} ${u.email}`.toLowerCase().includes(q.trim().toLowerCase()));
 
   return (
     <div>
-      <h1 className="page-title">⚙️ Settings — Roles</h1>
+      <h1 className="page-title">⚙️ Settings</h1>
       <div className="card">
-        <h3>Users</h3>
-        {users.map(u => (
+        <h3>{seesAll ? 'Registered users' : 'Admins'} ({users.length})</h3>
+        <input placeholder="Search name or e-mail" value={q} onChange={e => setQ(e.target.value)} />
+        {error && <div className="error-msg">{error}</div>}
+        {shown.map(u => (
           <div key={u.user_id} className="request-row">
-            <div style={{ flex: 1, fontSize: '0.85rem' }}>
-              <code style={{ fontSize: '0.75rem' }}>{u.user_id.slice(0, 8)}…</code>
-              <span className={`status-badge ${u.role === 'user' ? 'pending' : 'approved'}`} style={{ marginLeft: 8 }}>{u.role}</span>
+            <div style={{ flex: 1, minWidth: 0, fontSize: '0.9rem', overflowWrap: 'anywhere' }}>
+              <strong>{u.name}</strong>
+              <span className={`status-badge ${u.role === 'user' ? 'pending' : 'approved'}`} style={{ marginLeft: 8 }}>{LABEL[u.role] ?? u.role}</span>
+              <div style={{ color: '#64748b', fontSize: '0.8rem' }}>{u.email}</div>
             </div>
-            {u.role !== 'super_admin' && (
-              <div style={{ display: 'flex', gap: 6 }}>
-                {u.role === 'user' && <button className="btn sm" disabled={busy} onClick={() => setRole(u.user_id, 'admin')}>Promote to Admin</button>}
-                {u.role === 'admin' && <button className="btn secondary sm" disabled={busy} onClick={() => setRole(u.user_id, 'user')}>Demote to User</button>}
-              </div>
-            )}
+            {isSuper && u.role === 'user' && <button className="btn sm" disabled={busy} onClick={() => setRole(u, 'admin')}>Make admin</button>}
+            {isSuper && u.role === 'admin' && <button className="btn secondary sm" disabled={busy} onClick={() => setRole(u, 'user')}>Remove admin</button>}
           </div>
         ))}
-      </div>
-      <div className="card">
-        <h3>About roles</h3>
-        <ul style={{ fontSize: '0.85rem', color: '#475569', paddingLeft: 20 }}>
-          <li><strong>Super Admin</strong> — can do everything + promote/demote admins</li>
-          <li><strong>Admin</strong> — approve requests, edit any person, delete</li>
-          <li><strong>User</strong> — edit own person directly; propose edits for relatives</li>
-        </ul>
       </div>
     </div>
   );

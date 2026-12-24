@@ -6,6 +6,9 @@ import HomePage from './pages/HomePage';
 import TreePage from './pages/TreePage';
 import PersonPage from './pages/PersonPage';
 import PersonFormPage from './pages/PersonFormPage';
+import AddPersonPage from './pages/AddPersonPage';
+import LinkParentsPage from './pages/LinkParentsPage';
+import ListPage from './pages/ListPage';
 import AddMePage from './pages/AddMePage';
 import AddRelativePage from './pages/AddRelativePage';
 import ChangeRequestsPage from './pages/ChangeRequestsPage';
@@ -32,6 +35,10 @@ export default function App() {
             <Route path="/home" element={<HomePage />} />
             <Route path="/person/:id/edit" element={<PersonFormPage />} />
             <Route path="/person/:id/add-relative" element={<AddRelativePage />} />
+            <Route path="/add-person" element={<AddPersonPage />} />
+            <Route path="/family/:id" element={<LinkParentsPage />} />
+            <Route path="/link-parents" element={<LinkParentsPage />} />
+            <Route path="/list/:kind" element={<ListPage />} />
             <Route path="/add-me" element={<AddMePage />} />
             <Route path="/change-requests" element={<ChangeRequestsPage />} />
             <Route path="/settings" element={<SettingsPage />} />

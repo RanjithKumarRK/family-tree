@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { loadAllData, findRoots, buildTreeFromDb } from '../lib/api';
+import { useParams, Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { loadAllData, findRoots, findParents, findSpouses, buildTreeFromDb, buildFamilyView } from '../lib/api';
 import TreeView from '../components/TreeView';
-import type { TreeNode } from '../lib/types';
+import type { TreeNode, Person } from '../lib/types';
 
 export default function TreePage() {
   const { rootId } = useParams<{ rootId?: string }>();
   const [tree, setTree] = useState<TreeNode | null>(null);
   const [error, setError] = useState('');
+  const [focus, setFocus] = useState<string | null>(null);
+  const { session, ownPersonId, role } = useAuth();
 
   useEffect(() => {
     (async () => {
@@ -15,22 +18,58 @@ export default function TreePage() {
         const data = await loadAllData();
         if (data.persons.length === 0) { setError('No family data. An admin needs to import the GEDCOM file first.'); return; }
         let rid = rootId;
-        if (!rid) { const roots = findRoots(data.persons, data.familyChildren); rid = roots[0]?.id; }
+        let target = rootId ?? ownPersonId ?? null;
+        if (!rid && ownPersonId) {
+          // climb from me to my oldest ancestor, father's side first
+          let cur: string = ownPersonId;
+          const seen = new Set<string>();
+          while (!seen.has(cur)) {
+            seen.add(cur);
+            const up: Person[] = findParents(cur, data.families, data.familyChildren, data.persons);
+            const next: Person | undefined = up.find(x => x.sex === 'M') ?? up[0];
+            if (next) { cur = next.id; continue; }
+            // no parents: follow a married-in person to the spouse's side
+            const mate: { spouse: Person } | undefined = findSpouses(cur, data.families, data.persons)
+              .find(m => findParents(m.spouse.id, data.families, data.familyChildren, data.persons).length > 0);
+            if (!mate) break;
+            cur = mate.spouse.id;
+          }
+          rid = cur;
+        }
+        if (!rid) {
+          // the top person is the root with the largest tree
+          const size = (n: TreeNode): number => n.children.reduce((sum, c) => sum + size(c), 1);
+          const sizes = findRoots(data.persons, data.familyChildren).map(r => {
+            const tr = buildTreeFromDb(data.persons, data.families, data.familyChildren, r.id);
+            return { id: r.id, n: tr ? size(tr) : 0 };
+          }).sort((a, b) => b.n - a.n);
+          rid = sizes[0]?.id;
+        }
+        setFocus(target ?? rid ?? null);
         if (!rid) { setError('No root person found.'); return; }
-        const t = buildTreeFromDb(data.persons, data.families, data.familyChildren, rid);
+        const t = (rootId ? buildFamilyView(data.persons, data.families, data.familyChildren, rootId)
+          : buildTreeFromDb(data.persons, data.families, data.familyChildren, rid!));
         if (!t) { setError('Could not build tree from that person.'); return; }
         setTree(t);
       } catch (e: any) { setError(e.message ?? 'Failed to load'); }
     })();
-  }, [rootId]);
+  }, [rootId, ownPersonId]);
 
-  if (error) return <div className="card">{error}</div>;
+  const actions = session && (
+    <div className="action-row">
+      {(role === 'admin' || role === 'super_admin') && <Link to="/add-person" className="btn sm">➕ Add person</Link>}
+      {ownPersonId ? <Link to="/link-parents" className="btn sm success">👨‍👩‍👧 My family</Link>
+        : <Link to="/add-me" className="btn sm success">👤 Add me</Link>}
+    </div>
+  );
+  if (error) return <div className="card">{error}{actions}</div>;
   if (!tree) return <div>Loading tree...</div>;
 
   return (
     <div>
       <h1 className="page-title">🌳 Family Tree</h1>
-      <TreeView root={tree} />
+      {actions}
+      <TreeView root={tree} focusId={focus} />
     </div>
   );
 }

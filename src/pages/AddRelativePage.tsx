@@ -1,3 +1,4 @@
+import DateInput from '../components/DateInput';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
@@ -70,7 +71,7 @@ export default function AddRelativePage() {
             <option value="U">Unknown</option><option value="M">Male</option><option value="F">Female</option>
           </select>
           <label>Birth date</label>
-          <input value={form.birth_date} onChange={e => set('birth_date', e.target.value)} />
+          <DateInput value={form.birth_date} onChange={v => set('birth_date', v)} />
           <label>Birth place</label>
           <input value={form.birth_place} onChange={e => set('birth_place', e.target.value)} />
           <label>Notes</label>

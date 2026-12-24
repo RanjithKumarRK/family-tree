@@ -1,61 +1,72 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { loadAllData } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
+import PersonSelect, { Data, fullName } from '../components/PersonSelect';
+import DateInput from '../components/DateInput';
 
 export default function AddMePage() {
   const { user, ownPersonId, refreshRole } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ given_name: '', surname: '', sex: 'U', birth_date: '', birth_place: '', notes: '' });
+  const [data, setData] = useState<Data | null>(null);
+  const [existing, setExisting] = useState('');
+  const [isNew, setIsNew] = useState(false);
+  const [form, setForm] = useState({ given_name: '', surname: '', sex: 'U', birth_date: '', birth_place: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const set = (k: keyof typeof form, v: string) => setForm(f => ({ ...f, [k]: v }));
 
-  useEffect(() => { if (ownPersonId) navigate(`/person/${ownPersonId}`); }, [ownPersonId]);
+  useEffect(() => { loadAllData().then(setData).catch(e => setError(e.message)); }, []);
 
-  function set<K extends keyof typeof form>(k: K, v: string) { setForm(f => ({ ...f, [k]: v })); }
+  if (ownPersonId) return <div className="card">You are already linked in the tree.</div>;
+  if (!data || !user) return <div className="card">{error || 'Loading...'}</div>;
 
-  async function handleCreate(e: React.FormEvent) {
-    e.preventDefault();
-    if (!user) return;
-    setBusy(true); setError('');
-    const { data, error } = await supabase.from('persons').insert({
-      given_name: form.given_name, surname: form.surname, sex: form.sex,
-      birth_date: form.birth_date || null, birth_place: form.birth_place || null, notes: form.notes || null,
-      user_id: user.id, created_by: user.id, updated_by: user.id,
-    }).select().single();
+  async function finish() { await refreshRole(); navigate('/link-parents'); }
+
+  async function claim() {
+    const p = data!.persons.find(x => x.id === existing);
+    if (!confirm(`Link your account to ${fullName(p)}?`)) return;
+    setBusy(true);
+    const { error } = await supabase.rpc('claim_person', { p_id: existing });
     setBusy(false);
-    if (error) { setError(error.message); return; }
-    await refreshRole();
-    navigate(`/person/${data.id}`);
+    if (error) setError(error.message); else await finish();
+  }
+
+  async function create() {
+    if (!form.given_name.trim()) { setError('Given name is required'); return; }
+    setBusy(true); setError('');
+    const { error } = await supabase.from('persons').insert({
+      ...form, birth_date: form.birth_date || null, birth_place: form.birth_place || null,
+      user_id: user!.id, created_by: user!.id, updated_by: user!.id,
+    });
+    setBusy(false);
+    if (error) setError(error.message); else await finish();
   }
 
   return (
     <div>
       <h1 className="page-title">👤 Add me to the family tree</h1>
-      <p style={{ color: '#64748b', marginBottom: 16 }}>Fill in your details. An admin can link you to your parents afterward.</p>
-      <form onSubmit={handleCreate}>
+      <div className="card">
+        <label>Are you already in the tree? Search your name</label>
+        <PersonSelect data={data} value={existing} onChange={setExisting} filter={p => !p.user_id && p.is_living} />
+        {existing && <button className="btn success" disabled={busy} onClick={claim}>Yes, this is me</button>}
+        {!existing && !isNew && <button className="btn secondary" onClick={() => setIsNew(true)}>Not found? Create new</button>}
+      </div>
+      {isNew && !existing && (
         <div className="card">
-          <label>Your given name *</label>
-          <input value={form.given_name} onChange={e => set('given_name', e.target.value)} required />
-          <label>Your surname</label>
-          <input value={form.surname} onChange={e => set('surname', e.target.value)} />
+          <label>Given name *</label><input value={form.given_name} onChange={e => set('given_name', e.target.value)} />
+          <label>Surname</label><input value={form.surname} onChange={e => set('surname', e.target.value)} />
           <label>Sex</label>
           <select value={form.sex} onChange={e => set('sex', e.target.value)}>
             <option value="U">Unknown</option><option value="M">Male</option><option value="F">Female</option>
           </select>
-          <label>Birth date</label>
-          <input value={form.birth_date} onChange={e => set('birth_date', e.target.value)} />
-          <label>Birth place</label>
-          <input value={form.birth_place} onChange={e => set('birth_place', e.target.value)} />
-          <label>Notes</label>
-          <textarea value={form.notes} onChange={e => set('notes', e.target.value)} />
+          <label>Birth date</label><DateInput value={form.birth_date} onChange={v => set('birth_date', v)} />
+          <label>Birth place</label><input value={form.birth_place} onChange={e => set('birth_place', e.target.value)} />
+          <button className="btn success" disabled={busy} onClick={create}>Add me</button>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button type="submit" className="btn success" disabled={busy}>{busy ? 'Creating...' : 'Add me'}</button>
-          <button type="button" className="btn secondary" onClick={() => navigate('/home')}>Cancel</button>
-        </div>
-        {error && <div className="error-msg">{error}</div>}
-      </form>
+      )}
+      {error && <div className="error-msg">{error}</div>}
     </div>
   );
 }

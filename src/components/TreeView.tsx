@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import { useNavigate } from 'react-router-dom';
-import type { TreeNode } from '../lib/types';
+import type { TreeNode, Person } from '../lib/types';
+import { avatarOf } from '../lib/avatar';
+import { useAuth } from '../context/AuthContext';
 
-const NODE_W = 180, NODE_H = 64, NODE_SPACING = 220, LEVEL_HEIGHT = 160;
+const CARD_W = 120, GAP = 56, NODE_W = CARD_W * 2 + GAP, NODE_H = 108, LEVEL_HEIGHT = 200;
+const widthOf = (n: TreeNode) => CARD_W + n.spouses.length * (CARD_W + GAP);
+const COLORS = ['#2563eb', '#db2777', '#16a34a', '#d97706'];
 
-function linkPath(sx: number, sy: number, tx: number, ty: number): string {
-  const my = (sy + ty) / 2;
-  return `M${sx},${sy} C${sx},${my} ${tx},${my} ${tx},${ty}`;
-}
 
 function formatDates(p: { birth_date: string | null; death_date: string | null; is_living: boolean }): string {
   const b = p.birth_date?.match(/\d{4}/)?.[0];
@@ -28,7 +28,21 @@ function findChildrenCount(node: TreeNode, targetId: string): number {
   return -1;
 }
 
-export default function TreeView({ root, selectedId }: { root: TreeNode; selectedId?: string | null }) {
+export default function TreeView({ root, focusId }: { root: TreeNode; focusId?: string | null }) {
+  const { ownPersonId, role } = useAuth();
+  const isAdmin = role === 'admin' || role === 'super_admin';
+  const down = useRef<[number, number] | null>(null);
+  // phones shift a few pixels during a tap, which the zoom handler turns into a drag
+  const tap = (fn: () => void) => ({
+    onPointerDown: (e: React.PointerEvent) => { down.current = [e.clientX, e.clientY]; },
+    onPointerUp: (e: React.PointerEvent) => {
+      const d = down.current; down.current = null;
+      if (d && Math.hypot(e.clientX - d[0], e.clientY - d[1]) < 14) setTimeout(fn, 60);
+    },
+  });
+  const [picked, setPicked] = useState<Person | null>(null);
+  const lastFocus = useRef('');
+  const selectedId = picked?.id ?? focusId;
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const gRef = useRef<SVGGElement>(null);
@@ -42,7 +56,8 @@ export default function TreeView({ root, selectedId }: { root: TreeNode; selecte
     }
     const filtered = filterTree(root);
     const hierarchy = d3.hierarchy<TreeNode>(filtered, d => d.children);
-    const layout = d3.tree<TreeNode>().nodeSize([NODE_SPACING, LEVEL_HEIGHT]);
+    const layout = d3.tree<TreeNode>().nodeSize([1, LEVEL_HEIGHT])
+      .separation((a, b) => (widthOf(a.data) + widthOf(b.data)) / 2 + (a.parent === b.parent ? 40 : 80));
     layout(hierarchy);
     return {
       nodes: hierarchy.descendants() as any[],
@@ -58,25 +73,20 @@ export default function TreeView({ root, selectedId }: { root: TreeNode; selecte
     const zoom = d3.zoom<SVGSVGElement, unknown>().scaleExtent([0.15, 4])
       .on('zoom', (e) => { g.attr('transform', e.transform); });
     svg.call(zoom);
-    if (nodes.length > 0) {
-      const xs = nodes.map(n => n.x);
-      const ys = nodes.map(n => n.y);
-      const xMin = Math.min(...xs) - NODE_W / 2;
-      const xMax = Math.max(...xs) + NODE_W / 2;
-      const yMin = Math.min(...ys) - NODE_H / 2;
-      const yMax = Math.max(...ys) + NODE_H / 2;
-      const w = xMax - xMin, h = yMax - yMin;
+    const key = `${root.id}|${focusId}`;
+    if (lastFocus.current !== key) {
+      const n = nodes.find(n => n.data.person.id === focusId || n.data.spouses.some((s: Person) => s.id === focusId)) ?? nodes[0];
       const rect = container.getBoundingClientRect();
-      const scale = Math.min(rect.width / (w + 100), rect.height / (h + 100), 1);
-      const tx = rect.width / 2 - (xMin + w / 2) * scale;
-      const ty = rect.height / 2 - (yMin + h / 2) * scale;
-      svg.call(zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(scale));
+      const at = n.data.spouses.findIndex((s: Person) => s.id === focusId) + 1; // 0 = the person's own card
+      const offset = -widthOf(n.data) / 2 + at * (CARD_W + GAP) + CARD_W / 2;
+      const scale = Math.min(1.1, rect.width / (NODE_W + 30));
+      svg.call(zoom.transform, d3.zoomIdentity.translate(rect.width / 2 - (n.x + offset) * scale, rect.height / 3 - n.y * scale).scale(scale));
+      lastFocus.current = key;
     }
     return () => { svg.on('.zoom', null); };
-  }, [nodes]);
+  }, [nodes, root.id, focusId]);
 
-  function toggleCollapse(id: string, e: React.MouseEvent) {
-    e.stopPropagation();
+  function toggleCollapse(id: string) {
     setCollapsed(prev => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id); else next.add(id);
@@ -102,43 +112,46 @@ export default function TreeView({ root, selectedId }: { root: TreeNode; selecte
           </linearGradient>
         </defs>
         <g ref={gRef}>
-          {links.map((link, i) => (
-            <path key={i} d={linkPath(link.source.x, link.source.y + NODE_H / 2, link.target.x, link.target.y - NODE_H / 2)} className="tree-link" />
-          ))}
+          {links.map((link, i) => {
+            const d = link.source.data as TreeNode;
+            const many = d.spouses.length > 1;
+            const k = d.spouses.findIndex(s => s.id === link.target.data.otherId); // -1 = unknown
+            const card = many ? -widthOf(d) / 2 + (k + 1) * (CARD_W + GAP) + CARD_W / 2 : 0;
+            const x1 = link.source.x + card;
+            const y1 = link.source.y + (many || !d.spouses.length ? NODE_H / 2 : 0);
+            const bar = link.source.y + NODE_H / 2 + 34 + 12 * Math.min(Math.max(k, 0), 4);
+            // end on the son's or daughter's own card, not between them and their spouse
+            const x2 = link.target.x - widthOf(link.target.data) / 2 + CARD_W / 2;
+            return <path key={i} d={`M${x1},${y1}V${bar}H${x2}V${link.target.y - NODE_H / 2}`} className="tree-link"
+              style={{ fill: 'none', ...(many && k >= 0 ? { stroke: COLORS[k % COLORS.length] } : {}) }} />;
+          })}
           {nodes.map((node: any) => {
             const d = node.data as TreeNode;
-            const p = d.person, sp = d.spouse;
+            const p = d.person, width = widthOf(d);
             const x = node.x, y = node.y;
-            const half = NODE_W / 2;
-            const pw = sp ? half : NODE_W;
-            const pSelected = selectedId === p.id;
-            const spSelected = sp && selectedId === sp.id;
             const childCount = findChildrenCount(root, d.id);
             const isCollapsed = collapsed.has(d.id);
+            const card = (m: Person, left: number, label?: string) => (
+              <g transform={`translate(${left}, 0)`} className="tree-card-half"
+                {...tap(() => isAdmin || m.id === ownPersonId ? setPicked(m) : navigate(`/person/${m.id}`))}>
+                <rect width={CARD_W} height={NODE_H} rx={12}
+                  className={`tree-card ${m.sex === 'M' ? 'male' : m.sex === 'F' ? 'female' : 'unknown'} ${selectedId === m.id ? 'selected' : ''} ${!m.is_living ? 'deceased' : ''}`} />
+                <image href={avatarOf(m)} x={CARD_W / 2 - 28} y={8} width={56} height={56} preserveAspectRatio="xMidYMid slice" style={{ clipPath: 'circle(50%)' }} />
+                <text x={CARD_W / 2} y={82} textAnchor="middle" className="tree-name">{(m.given_name || '—').slice(0, 16)}</text>
+                <text x={CARD_W / 2} y={98} textAnchor="middle" className="tree-dates">{formatDates(m)}</text>
+                {label && <text x={CARD_W / 2} y={-6} textAnchor="middle" className="tree-dates">{label}</text>}
+              </g>
+            );
             return (
-              <g key={d.id} className="tree-node-group" transform={`translate(${x - NODE_W / 2}, ${y - NODE_H / 2})`}>
-                <g onClick={() => navigate(`/person/${p.id}`)} className="tree-card-half">
-                  <rect width={pw} height={NODE_H} rx={10}
-                    className={`tree-card ${p.sex === 'M' ? 'male' : p.sex === 'F' ? 'female' : 'unknown'} ${pSelected ? 'selected' : ''} ${!p.is_living ? 'deceased' : ''}`} />
-                  <text x={pw / 2} y={24} textAnchor="middle" className="tree-name">{p.given_name || '—'}</text>
-                  <text x={pw / 2} y={42} textAnchor="middle" className="tree-dates">{formatDates(p)}</text>
-                </g>
-                {sp && (
-                  <g transform={`translate(${half}, 0)`} onClick={() => navigate(`/person/${sp.id}`)} className="tree-card-half">
-                    <rect width={half} height={NODE_H} rx={10}
-                      className={`tree-card ${sp.sex === 'M' ? 'male' : sp.sex === 'F' ? 'female' : 'unknown'} ${spSelected ? 'selected' : ''} ${!sp.is_living ? 'deceased' : ''}`} />
-                    <text x={half / 2} y={24} textAnchor="middle" className="tree-name">{sp.given_name || '—'}</text>
-                    <text x={half / 2} y={42} textAnchor="middle" className="tree-dates">{formatDates(sp)}</text>
-                  </g>
-                )}
-                {d.otherSpouses && d.otherSpouses.length > 0 && (
-                  <g transform={`translate(${NODE_W - 14}, -10)`}>
-                    <circle r={11} className="tree-badge" />
-                    <text textAnchor="middle" dy={4} className="tree-badge-text">+{d.otherSpouses.length}</text>
-                  </g>
-                )}
+              <g key={d.id} className="tree-node-group" transform={`translate(${x - width / 2}, ${y - NODE_H / 2})`}>
+                {d.spouses.length > 0 && <line x1={CARD_W} x2={width - CARD_W} y1={NODE_H / 2} y2={NODE_H / 2} className="tree-link" />}
+                {card(p, 0)}
+                {d.spouses.map((sp, i) => (
+                  <g key={sp.id}>{card(sp, (i + 1) * (CARD_W + GAP),
+                    d.notes?.[sp.id] ?? (d.spouses.length > 1 ? `${['1st', '2nd', '3rd'][i] ?? `${i + 1}th`} ${sp.sex === 'F' ? 'wife' : sp.sex === 'M' ? 'husband' : 'spouse'}` : undefined))}</g>
+                ))}
                 {childCount > 0 && (
-                  <g transform={`translate(${NODE_W / 2}, ${NODE_H + 14})`} className="tree-toggle" onClick={(e) => toggleCollapse(d.id, e)}>
+                  <g transform={`translate(${width / 2}, ${NODE_H + 14})`} className="tree-toggle" {...tap(() => toggleCollapse(d.id))}>
                     <circle r={12} className="tree-toggle-btn" />
                     <text textAnchor="middle" dy={5} className="tree-toggle-text">{isCollapsed ? '+' : '−'}</text>
                   </g>
@@ -148,6 +161,15 @@ export default function TreeView({ root, selectedId }: { root: TreeNode; selecte
           })}
         </g>
       </svg>
+      {picked && (
+        <div className="tree-actions">
+          <strong>{picked.given_name}</strong>
+          <button className="btn sm" onClick={() => navigate(`/person/${picked.id}`)}>View</button>
+          <button className="btn sm secondary" onClick={() => navigate(`/family/${picked.id}`)}>➕ Add person under {picked.given_name}</button>
+          {picked.id === ownPersonId && <button className="btn sm success" onClick={() => navigate('/link-parents')}>👨‍👩‍👧 My family</button>}
+          <button className="btn sm secondary" onClick={() => setPicked(null)}>✕</button>
+        </div>
+      )}
       <div className="tree-hint">Scroll to zoom · Drag to pan · Tap card or ± to expand</div>
     </div>
   );

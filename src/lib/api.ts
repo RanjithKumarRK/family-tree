@@ -44,21 +44,18 @@ export function buildTreeFromDb(persons: Person[], families: Family[], familyChi
     const person = personMap.get(personId);
     if (!person) return null;
     const myFams = families.filter(f => f.husband_id === personId || f.wife_id === personId);
-    const node: TreeNode = { id: personId, person, children: [] };
-    if (myFams.length > 0) {
-      const first = myFams[0];
-      const spouseId = first.husband_id === personId ? first.wife_id : first.husband_id;
-      if (spouseId) { const sp = personMap.get(spouseId); if (sp) node.spouse = sp; }
-      if (myFams.length > 1) {
-        node.otherSpouses = myFams.slice(1).map(f => {
-          const sid = f.husband_id === personId ? f.wife_id : f.husband_id;
-          return sid ? personMap.get(sid) : undefined;
-        }).filter((p): p is Person => Boolean(p));
-      }
-      const famChildren = (childrenByFamily.get(first.id) ?? []).sort((a, b) => a.child_order - b.child_order);
-      for (const fc of famChildren) {
-        const cnode = build(fc.child_id);
-        if (cnode) node.children.push(cnode);
+    const node: TreeNode = { id: personId, person, spouses: [], children: [] };
+    const otherOf = (f: Family) => (f.husband_id === personId ? f.wife_id : f.husband_id) ?? undefined;
+    // unknown partner first, so its lines start at the person's own card
+    for (const f of [...myFams].sort((a, b) => Number(!!otherOf(a)) - Number(!!otherOf(b)))) {
+      const otherId = otherOf(f);
+      const partner = otherId ? personMap.get(otherId) : undefined;
+      if (partner && !node.spouses.some(s => s.id === partner.id)) node.spouses.push(partner);
+      const kids = (childrenByFamily.get(f.id) ?? []).sort((a, b) => a.child_order - b.child_order)
+        .map(fc => personMap.get(fc.child_id)).filter((p): p is Person => !!p);
+      for (const kid of byAge(kids)) {
+        const cnode = build(kid.id);
+        if (cnode) node.children.push({ ...cnode, otherId });
       }
     }
     return node;
@@ -77,12 +74,14 @@ export function findParents(personId: string, families: Family[], familyChildren
   return parents;
 }
 
+// everyone who shares a father or a mother
 export function findSiblings(personId: string, families: Family[], familyChildren: FamilyChild[], persons: Person[]): Person[] {
-  const personMap = new Map(persons.map(p => [p.id, p]));
-  const myFamIds = familyChildren.filter(fc => fc.child_id === personId).map(fc => fc.family_id);
-  const ids = new Set<string>();
-  familyChildren.filter(fc => myFamIds.includes(fc.family_id) && fc.child_id !== personId).forEach(fc => ids.add(fc.child_id));
-  return Array.from(ids).map(id => personMap.get(id)).filter((p): p is Person => Boolean(p));
+  const parentIds = findParents(personId, families, familyChildren, persons).map(p => p.id);
+  const mine = familyChildren.filter(c => c.child_id === personId).map(c => c.family_id);
+  const famIds = families.filter(f => mine.includes(f.id) || parentIds.includes(f.husband_id ?? '') || parentIds.includes(f.wife_id ?? '')).map(f => f.id);
+  const ids = familyChildren.filter(c => famIds.includes(c.family_id) && c.child_id !== personId)
+    .sort((a, b) => a.child_order - b.child_order).map(c => c.child_id);
+  return byAge(Array.from(new Set(ids)).map(id => persons.find(p => p.id === id)).filter((p): p is Person => !!p));
 }
 
 export function findSpouses(personId: string, families: Family[], persons: Person[]): { spouse: Person; family: Family }[] {
@@ -103,8 +102,8 @@ export function findSpouses(personId: string, families: Family[], persons: Perso
 export function findChildren(personId: string, families: Family[], familyChildren: FamilyChild[], persons: Person[]): Person[] {
   const personMap = new Map(persons.map(p => [p.id, p]));
   const myFamIds = families.filter(f => f.husband_id === personId || f.wife_id === personId).map(f => f.id);
-  const ids = familyChildren.filter(fc => myFamIds.includes(fc.family_id)).map(fc => fc.child_id);
-  return Array.from(new Set(ids)).map(id => personMap.get(id)).filter((p): p is Person => Boolean(p));
+  const ids = familyChildren.filter(fc => myFamIds.includes(fc.family_id)).sort((a, b) => a.child_order - b.child_order).map(fc => fc.child_id);
+  return byAge(Array.from(new Set(ids)).map(id => personMap.get(id)).filter((p): p is Person => Boolean(p)));
 }
 
 export async function submitChangeRequest(params: {
@@ -169,4 +168,39 @@ export async function uploadPhoto(personId: string, file: File): Promise<{ url: 
   if (error) return { url: null, error };
   const { data } = supabase.storage.from('photos').getPublicUrl(fileName);
   return { url: data.publicUrl, error: null };
+}
+
+// keeps entry order, but children with birth dates are arranged oldest first
+export function byAge(list: Person[]): Person[] {
+  const key = (p: Person) => {
+    const m = p.birth_date?.toUpperCase().match(/(?:(\d{1,2}) )?(?:([A-Z]{3}) )?(\d{4})/);
+    return m ? +m[3] * 10000 + ('JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC'.indexOf(m[2] ?? 'JAN') / 3 + 1) * 100 + +(m[1] ?? 0) : null;
+  };
+  const dated = list.filter(p => key(p) !== null).sort((a, b) => key(a)! - key(b)!);
+  let i = 0;
+  return list.map(p => key(p) === null ? p : dated[i++]);
+}
+
+// "View as tree root": start one level up, so parents, brothers and sisters show too
+export function buildFamilyView(persons: Person[], families: Family[], familyChildren: FamilyChild[], personId: string): TreeNode | null {
+  const parents = findParents(personId, families, familyChildren, persons);
+  const mother = parents.find(p => p.sex === 'F');
+  const head = parents.find(p => p !== mother) ?? mother;
+  if (!head) return buildTreeFromDb(persons, families, familyChildren, personId);
+  const tree = buildTreeFromDb(persons, families, familyChildren, head.id);
+  if (!tree || !mother || mother.id === head.id) return tree;
+  // the mother's children with anyone else, which the father's side cannot reach
+  const hers = buildTreeFromDb(persons, families, familyChildren, mother.id)!;
+  for (const child of hers.children) {
+    if (tree.children.some(c => c.id === child.id)) continue;
+    const partner = hers.spouses.find(p => p.id === child.otherId);
+    const otherId = partner?.id ?? mother.id;
+    if (!tree.spouses.some(p => p.id === otherId)) {
+      const add: Person = partner ?? mother;
+      tree.spouses.push(add);
+      if (add !== mother) tree.notes = { ...tree.notes, [add.id]: `${add.sex === 'F' ? 'wife' : 'husband'} of ${mother.given_name}` };
+    }
+    tree.children.push({ ...child, otherId });
+  }
+  return tree;
 }

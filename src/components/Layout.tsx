@@ -7,6 +7,16 @@ import SearchBar from './SearchBar';
 
 export default function Layout() {
   const { user, role, ownPersonId, signOut } = useAuth();
+  const go = useNavigate();
+  useEffect(() => {
+    if (!user) return;
+    const key = `asked-claim-${user.id}`;
+    supabase.from('persons').select('id').eq('user_id', user.id).limit(1).then(({ data, error }) => {
+      if (error || data?.length || localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
+      go('/add-me');
+    });
+  }, [user?.id]);
   const location = useLocation();
   const navigate = useNavigate();
   const [pendingCount, setPendingCount] = useState(0);
@@ -68,7 +78,7 @@ export default function Layout() {
                   ✅ Approvals{pendingCount > 0 && <span className="badge admin" style={{ marginLeft: 6 }}>{pendingCount}</span>}
                 </NavLink>
               )}
-              {canManageRoles(role) && <NavLink to="/settings" className={({isActive}) => `nav-link ${isActive ? 'active' : ''}`}>⚙️ Settings</NavLink>}
+              <NavLink to="/settings" className={({isActive}) => `nav-link ${isActive ? 'active' : ''}`}>⚙️ Settings</NavLink>
               {canManageRoles(role) && <NavLink to="/import" className={({isActive}) => `nav-link ${isActive ? 'active' : ''}`}>📥 Import</NavLink>}
             </>
           )}

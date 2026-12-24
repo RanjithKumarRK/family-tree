@@ -1,3 +1,4 @@
+import { avatarOf } from '../lib/avatar';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
@@ -42,8 +43,46 @@ export default function PersonPage() {
   const siblings = findSiblings(person.id, data.families, data.familyChildren, data.persons);
   const spouses = findSpouses(person.id, data.families, data.persons);
   const children = findChildren(person.id, data.families, data.familyChildren, data.persons);
+  const year = (v?: string | null) => Number(v?.match(/\d{4}/)?.[0]) || null;
+  const born = year(person.birth_date);
+  const end = person.is_living ? new Date().getFullYear() : year(person.death_date);
+  const age = born && end ? end - born : null;
+  const below: Person[][] = [];
+  const seen = new Set<string>([person.id]);
+  for (let level = children; level.length && below.length < 10;) {
+    level.forEach(p => seen.add(p.id));
+    level = level.flatMap(p => findChildren(p.id, data.families, data.familyChildren, data.persons)).filter(p => !seen.has(p.id));
+    if (level.length) below.push(level);
+  }
   const perm = canEditPerson(person.id, ownPersonId, editableIds, role);
   const canClaim = !person.user_id && !ownPersonId && !!user;
+
+  const isAdmin = role === 'admin' || role === 'super_admin';
+  const canRemove = !!user && isAdmin;
+
+  async function removeRelative(p: Person, what: string) {
+    const label = (x: Person) => `${x.given_name} ${x.surname}`.trim();
+    // deleting a wife or husband also deletes the children of that couple
+    const partner = ['wife', 'husband', 'spouse'].includes(what);
+    const ids = data!.families.filter(f => [f.husband_id, f.wife_id].includes(person!.id) && [f.husband_id, f.wife_id].includes(p.id)).map(f => f.id);
+    const kids = partner ? data!.persons.filter(c => data!.familyChildren.some(l => l.child_id === c.id && ids.includes(l.family_id))) : [];
+    const all = [p, ...kids];
+    const text = `Delete ${what} "${label(p)}"?`
+      + (kids.length ? `\n\nThese ${kids.length} children will ALSO be deleted:\n${kids.map(k => '- ' + label(k)).join('\n')}` : '')
+      + (all.some(x => x.user_id) ? '\n\nWarning: a login account is linked to someone in this list.' : '')
+      + '\n\nThis cannot be undone. Type DELETE to confirm:';
+    if (prompt(text) !== 'DELETE') return;
+    setBusy(true); setMsg('');
+    const { error } = await supabase.from('persons').delete().in('id', all.map(x => x.id));
+    setBusy(false);
+    if (error) { setMsg(error.message); return; }
+    setData(await loadAllData());
+    setMsg(`Deleted: ${all.map(label).join(', ')}`);
+  }
+
+  const removeButton = (p: Person, what: string) => canRemove && (
+    <button className="btn danger sm" disabled={busy} onClick={() => removeRelative(p, what)}>🗑️ Delete {what}</button>
+  );
 
   async function handleDelete() {
     if (!person) return;
@@ -70,16 +109,16 @@ export default function PersonPage() {
     if (!person) return;
     if (!confirm(`Claim "${person.given_name} ${person.surname}" as yourself?`)) return;
     setBusy(true);
-    const { error } = await submitChangeRequest({ operation: 'claim', targetType: 'person', targetId: person.id, payload: { person_id: person.id }, summary: `Claim: ${person.given_name} ${person.surname} is me` });
+    const { error } = await supabase.rpc('claim_person', { p_id: person.id });
     setBusy(false);
     if (error) { setMsg(error.message); return; }
-    setMsg('Claim submitted for admin approval');
+    window.location.reload();
   }
 
   return (
     <div>
       <div className="person-header">
-        {person.photo_url && <img src={person.photo_url} alt="" className="person-photo" />}
+        {<img src={avatarOf(person)} alt="" className="person-photo" />}
         <div>
           <h1>{person.given_name} {person.surname}</h1>
           <div className="sex-tag">
@@ -93,8 +132,8 @@ export default function PersonPage() {
           {perm === 'direct' && (
             <>
               <Link to={`/person/${person.id}/edit`} className="btn">✏️ Edit</Link>
-              <Link to={`/person/${person.id}/add-relative`} className="btn secondary">➕ Add relative</Link>
-              <button className="btn danger" onClick={handleDelete} disabled={busy}>🗑️ Delete</button>
+              <Link to={`/family/${person.id}`} className="btn success">👨‍👩‍👧 Add parents / spouse / children</Link>
+              {(role === 'admin' || role === 'super_admin') && <button className="btn danger" onClick={handleDelete} disabled={busy}>🗑️ Delete</button>}
             </>
           )}
           {perm === 'approval' && (
@@ -108,11 +147,17 @@ export default function PersonPage() {
           <Link to={`/tree/${person.id}`} className="btn secondary">🌳 View as tree root</Link>
         </div>
       )}
+      {!user && (
+        <div className="action-row">
+          <Link to={`/tree/${person.id}`} className="btn secondary">🌳 View as tree root</Link>
+        </div>
+      )}
       {msg && <div className="card" style={{ background: '#dcfce7', borderColor: '#16a34a' }}>{msg}</div>}
-      {(person.birth_date || person.birth_place || person.death_date || person.death_place || person.notes) && (
+      {(age !== null || person.birth_date || person.birth_place || person.death_date || person.death_place || person.notes) && (
         <div className="detail-section">
           <h3>Life</h3>
           <div className="detail-grid">
+            {age !== null && <><dt>{person.is_living ? 'Age' : 'Age at death'}</dt><dd>About {age}</dd></>}
             {person.birth_date && <><dt>Born</dt><dd>{person.birth_date}</dd></>}
             {person.birth_place && <><dt>Birth place</dt><dd>{person.birth_place}</dd></>}
             {person.death_date && <><dt>Died</dt><dd>{person.death_date}</dd></>}
@@ -120,6 +165,9 @@ export default function PersonPage() {
             {person.notes && <><dt>Notes</dt><dd>{person.notes}</dd></>}
           </div>
         </div>
+      )}
+      {user && (isAdmin || person.id === ownPersonId) && parents.length < 2 && (
+        <Link to={`/family/${person.id}`} className="btn success">➕ Add {parents.length === 0 ? 'father / mother' : parents[0].sex === 'M' ? 'mother' : parents[0].sex === 'F' ? 'father' : 'other parent'}</Link>
       )}
       {parents.length > 0 && (
         <div className="detail-section">
@@ -130,7 +178,17 @@ export default function PersonPage() {
       {siblings.length > 0 && (
         <div className="detail-section">
           <h3>Siblings ({siblings.length})</h3>
-          {siblings.map(p => <PersonLink key={p.id} p={p} />)}
+          {siblings.map(p => {
+            const their = findParents(p.id, data.families, data.familyChildren, data.persons);
+            return (
+              <div key={p.id}>
+                <PersonLink p={p} />
+                <div style={{ fontSize: '0.8rem', color: '#64748b', padding: '0 10px' }}>
+                  {their.map(x => `${x.sex === 'M' ? 'Father' : x.sex === 'F' ? 'Mother' : 'Parent'}: ${x.given_name} ${x.surname}`).join(' · ')}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
       {spouses.length > 0 && (
@@ -139,6 +197,7 @@ export default function PersonPage() {
           {spouses.map(({ spouse, family }) => (
             <div key={family.id}>
               <PersonLink p={spouse} />
+              {removeButton(spouse, spouse.sex === 'F' ? 'wife' : spouse.sex === 'M' ? 'husband' : 'spouse')}
               {family.marriage_date && <div style={{ fontSize: '0.8rem', color: '#64748b', padding: '0 10px' }}>Married {family.marriage_date}{family.marriage_place && `, ${family.marriage_place}`}</div>}
             </div>
           ))}
@@ -147,9 +206,32 @@ export default function PersonPage() {
       {children.length > 0 && (
         <div className="detail-section">
           <h3>Children ({children.length})</h3>
-          {children.map(p => <PersonLink key={p.id} p={p} />)}
+          {children.map((p, i) => {
+            // name the other parent only when there is more than one spouse
+            const other = spouses.length > 1 ? findParents(p.id, data.families, data.familyChildren, data.persons).find(x => x.id !== person.id) : undefined;
+            return (
+              <div key={p.id}><small>{i + 1}.</small> <PersonLink p={p} />
+                {other && <small> {p.sex === 'M' ? 'Son' : p.sex === 'F' ? 'Daughter' : 'Child'} of {other.given_name} {other.surname}</small>}
+                {' '}{removeButton(p, p.sex === 'M' ? 'son' : p.sex === 'F' ? 'daughter' : 'child')}
+              </div>
+            );
+          })}
         </div>
       )}
+      {below.map((list, i) => (
+        <div key={i} className="detail-section">
+          <h3>{'Great-'.repeat(i)}{i ? 'grandchildren' : 'Grandchildren'} ({list.length})</h3>
+          {list.map(p => (
+            <div key={p.id}>
+              <PersonLink p={p} />
+              <div style={{ fontSize: '0.8rem', color: '#64748b', padding: '0 10px' }}>
+                {findParents(p.id, data.families, data.familyChildren, data.persons)
+                  .map(x => `${x.sex === 'M' ? 'Father' : x.sex === 'F' ? 'Mother' : 'Parent'}: ${x.given_name} ${x.surname}`).join(' · ')}
+              </div>
+            </div>
+          ))}
+        </div>
+      ))}
       {parents.length === 0 && siblings.length === 0 && spouses.length === 0 && children.length === 0 && (
         <div className="card">No family links recorded yet.</div>
       )}

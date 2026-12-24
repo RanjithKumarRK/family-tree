@@ -19,7 +19,6 @@ export function canEditPerson(
 ): EditPermission {
   if (role === 'admin' || role === 'super_admin') return 'direct';
   if (targetId === ownPersonId) return 'direct';
-  if (editableIds.has(targetId)) return 'approval';
   return 'none';
 }
 

@@ -1,3 +1,5 @@
+import DateInput from '../components/DateInput';
+import { avatarOf } from '../lib/avatar';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
@@ -88,17 +90,17 @@ export default function PersonFormPage() {
             <option value="U">Unknown</option><option value="M">Male</option><option value="F">Female</option>
           </select>
           <label>Birth date</label>
-          <input value={form.birth_date} onChange={e => set('birth_date', e.target.value)} />
+          <DateInput value={form.birth_date} onChange={v => set('birth_date', v)} />
           <label>Birth place</label>
           <input value={form.birth_place} onChange={e => set('birth_place', e.target.value)} />
           <label>Death date</label>
-          <input value={form.death_date} onChange={e => set('death_date', e.target.value)} />
+          <DateInput value={form.death_date} onChange={v => set('death_date', v)} />
           <label>Death place</label>
           <input value={form.death_place} onChange={e => set('death_place', e.target.value)} />
           <label>Notes</label>
           <textarea value={form.notes} onChange={e => set('notes', e.target.value)} />
           <label>Photo (optional)</label>
-          {person.photo_url && <img src={person.photo_url} alt="" className="person-photo" style={{ marginBottom: 8 }} />}
+          {<img src={avatarOf(person)} alt="" className="person-photo" style={{ marginBottom: 8 }} />}
           <input type="file" accept="image/*" onChange={e => setPhotoFile(e.target.files?.[0] ?? null)} />
         </div>
         <div style={{ display: 'flex', gap: 8 }}>

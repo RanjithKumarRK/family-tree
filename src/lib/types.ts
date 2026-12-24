@@ -59,7 +59,8 @@ export type EditPermission = 'direct' | 'approval' | 'none';
 export interface TreeNode {
   id: string;
   person: Person;
-  spouse?: Person;
-  otherSpouses?: Person[];
+  spouses: Person[];
+  notes?: Record<string, string>; // replaces the label above a partner's card
+  otherId?: string; // the child's other parent
   children: TreeNode[];
 }
