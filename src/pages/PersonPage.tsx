@@ -1,3 +1,4 @@
+import TamilName from '../components/TamilName';
 import { avatarOf } from '../lib/avatar';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -152,6 +153,7 @@ export default function PersonPage() {
           <Link to={`/tree/${person.id}`} className="btn secondary">🌳 View as tree root</Link>
         </div>
       )}
+      <TamilName person={person} />
       {msg && <div className="card" style={{ background: '#dcfce7', borderColor: '#16a34a' }}>{msg}</div>}
       {(age !== null || person.birth_date || person.birth_place || person.death_date || person.death_place || person.notes) && (
         <div className="detail-section">

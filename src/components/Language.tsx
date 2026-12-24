@@ -8,6 +8,12 @@ const isTamil = () => { try { return localStorage.getItem('lang') === 'ta'; } ca
 // translates the text already on screen, so every page is covered
 export default function Language() {
   const [tamil, setTamil] = useState(isTamil);
+  const [version, setVersion] = useState(0); // bumps when a Tamil name is saved
+  useEffect(() => {
+    const refresh = () => setVersion(v => v + 1);
+    window.addEventListener('tamil-names', refresh);
+    return () => window.removeEventListener('tamil-names', refresh);
+  }, []);
   useEffect(() => {
     if (!tamil) return;
     let observer: MutationObserver | undefined;
@@ -30,6 +36,10 @@ export default function Language() {
       remember(words.data ?? []);
       await askGoogle([...names]);
       if (stopped) return;
+      for (const p of res.data ?? []) {
+        if (p.given_name && p.surname && p.given_name_ta)
+          saved.push([`${p.given_name} ${p.surname}`, `${p.given_name_ta} ${p.surname_ta ?? ''}`.trim()]);
+      }
       saved.sort((a, b) => b[0].length - a[0].length);
       const translate = (node: Node) => {
         const text = node.nodeValue ?? '';
@@ -46,7 +56,10 @@ export default function Language() {
         const m = text.match(/^([^A-Za-z]*)(.*?)([\s:*]*(?:\([^)]*\))?[\s:]*)$/s);
         let next = m && UI[m[2]] ? m[1] + UI[m[2]] + m[3] : text;
         if (next === text) {
-          saved.forEach(([en, ta]) => { next = next.split(en).join(ta); });
+          saved.forEach(([en, ta]) => {
+            const safe = en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            next = next.replace(new RegExp(`(?<![A-Za-z])${safe}(?![A-Za-z])`, 'g'), ta);
+          });
           next = next.replace(/[A-Za-z]+/g, w => names.has(w) ? toTamil(w) : UI[w] ?? w);
         }
         if (next !== text) node.nodeValue = next;
@@ -70,7 +83,7 @@ export default function Language() {
       observer?.disconnect();
       changed.forEach(({ en, ta }, node) => { if (node.nodeValue === ta) node.nodeValue = en; });
     };
-  }, [tamil]);
+  }, [tamil, version]);
 
   return (
     <button type="button" className="lang-button" onClick={() => {

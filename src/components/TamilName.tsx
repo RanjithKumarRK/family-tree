@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import type { Person } from '../lib/types';
 
 export default function TamilName({ person }: { person: Person }) {
-  const { role } = useAuth();
+  const { session } = useAuth();
   const [name, setName] = useState({ given_name_ta: '', surname_ta: '' });
   const [msg, setMsg] = useState('');
   const auto = (t?: string | null) => (t ?? '').replace(/[A-Za-z]+/g, toTamil);
@@ -17,16 +17,18 @@ export default function TamilName({ person }: { person: Person }) {
     });
   }, [person.id]);
 
-  if (role !== 'admin' && role !== 'super_admin') return null;
+  if (!session) return null;
 
   async function save() {
-    const { error } = await supabase.from('persons').update(name).eq('id', person.id);
+    // only the two Tamil columns change; the English name stays as it is
+    const { error } = await supabase.rpc('set_tamil_name', { p_id: person.id, p_given: name.given_name_ta, p_surname: name.surname_ta });
+    if (!error) window.dispatchEvent(new Event('tamil-names'));
     setMsg(error ? error.message : 'Tamil name saved');
   }
 
   return (
-    <div className="card">
-      <h3>Tamil name (check the spelling)</h3>
+    <div className="card" data-no-translate>
+      <h3>Tamil name / தமிழ் பெயர்</h3>
       <input value={name.given_name_ta} onChange={e => setName({ ...name, given_name_ta: e.target.value })} />
       <input value={name.surname_ta} onChange={e => setName({ ...name, surname_ta: e.target.value })} />
       <button type="button" className="btn sm" onClick={save}>Save Tamil name</button>

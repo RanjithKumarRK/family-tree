@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Link } from 'react-router-dom';
+import SetPassword from '../components/SetPassword';
 import { useAuth } from '../context/AuthContext';
 
 interface UserRow { user_id: string; name: string; email: string; role: string; }
@@ -35,6 +36,7 @@ export default function SettingsPage() {
   return (
     <div>
       <h1 className="page-title">⚙️ Settings</h1>
+      <SetPassword />
       {seesAll && <Link to="/tamil-names" className="btn">Tamil spellings</Link>}
       <div className="card">
         <h3>{seesAll ? 'Registered users' : 'Admins'} ({users.length})</h3>
