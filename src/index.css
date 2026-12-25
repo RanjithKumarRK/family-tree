@@ -321,3 +321,7 @@ input[type=date] { width: 100%; min-height: 42px; }
 .lang-button { border: 1px solid currentColor; background: transparent; color: inherit; border-radius: 8px; padding: 4px 8px; font-size: 0.8rem; }
 .tree-card.found { stroke: #f59e0b; stroke-width: 5px; fill: #fef3c7; }
 @media (max-width: 800px) { .tree-container { height: 80vh !important; min-height: 520px; } }
+/* marriage details use the same small size as the other profile details */
+.marriage { font-size: 0.8rem; color: #64748b; padding: 0 10px; }
+.marriage label, .marriage input, .marriage button, .marriage small { font-size: 0.8rem !important; }
+.marriage input[type=date] { min-height: 32px; padding: 4px 8px; }
