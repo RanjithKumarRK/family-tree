@@ -12,6 +12,7 @@ export default function TreePage() {
   const [error, setError] = useState('');
   const [pick, setPick] = useState<{ gen: number; ids: string[] }>({ gen: 0, ids: [] });
   const [main, setMain] = useState<TreeNode | null>(null);
+  const [showGen, setShowGen] = useState(false);
   const [focus, setFocus] = useState<string | null>(null);
   const { session, ownPersonId, role } = useAuth();
 
@@ -64,11 +65,16 @@ export default function TreePage() {
     })();
   }, [rootId, ownPersonId]);
 
-  const actions = session && (
+  const actions = (
     <div className="action-row">
+      {session && <>
       {(role === 'admin' || role === 'super_admin') && <Link to="/add-person" className="btn sm">➕ Add person</Link>}
       {ownPersonId ? <Link to="/link-parents" className="btn sm success">👨‍👩‍👧 My family</Link>
         : <Link to="/add-me" className="btn sm success">👤 Add me</Link>}
+      </>}
+      {!rootId && main && <button type="button" className={`btn sm ${showGen || pick.gen ? '' : 'secondary'}`} onClick={() => setShowGen(!showGen)}>
+        🔎 Gen view{pick.gen ? ` (${pick.gen})` : ''} {showGen ? '▲' : '▼'}
+      </button>}
     </div>
   );
   if (error) return <div className="card">{error}{actions}</div>;
@@ -78,7 +84,9 @@ export default function TreePage() {
     <div>
       <h1 className="page-title">🌳 Family Tree</h1>
       {actions}
-      {!rootId && main && <GenerationFilter root={main} gen={pick.gen} picked={pick.ids} onChange={(gen, ids) => setPick({ gen, ids })} />}
+      {!rootId && main && <div style={{ display: showGen ? 'block' : 'none' }}>
+        <GenerationFilter root={main} gen={pick.gen} picked={pick.ids} onChange={(gen, ids) => setPick({ gen, ids })} />
+      </div>}
       <div ref={el => { if (el && pick.ids.length) el.scrollIntoView({ block: 'start' }); }} key={`${pick.gen}-${pick.ids.join()}`}>
         {!rootId && main && pick.gen > 0
           // only the chosen families (or the whole generation), folded so that + opens more

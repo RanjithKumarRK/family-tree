@@ -243,6 +243,7 @@ export default function PersonPage() {
             const other = spouses.length > 1 ? findParents(p.id, data.families, data.familyChildren, data.persons).find(x => x.id !== person.id) : undefined;
             return (
               <div key={p.id} className="child-row"><small>{i + 1}.</small> <PersonLink p={p} />
+                <span className="child-break" />
                 {other && <small> {`${p.sex === 'M' ? 'Son' : p.sex === 'F' ? 'Daughter' : 'Child'} of ${other.given_name} ${other.surname}`}</small>}
                 {' '}{editButton(p)}
                 {children.length > 1 && !!user && (isAdmin || person.id === ownPersonId) && <>

@@ -38,7 +38,7 @@ export default function GenerationFilter({ root, gen, picked, onChange }:
   const levels = levelsOf(root);
   const units = gen ? levels[gen - 1].filter(u => title(u.node).toLowerCase().includes(q.trim().toLowerCase())) : [];
   return (
-    <div className="card">
+    <div className="card gen-filter">
       <label>Generation</label>
       <select value={gen} onChange={e => { setQ(''); setDraft([]); setOpen(false); onChange(+e.target.value, []); }}>
         <option value={0}>Full tree</option>
