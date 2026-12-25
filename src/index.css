@@ -304,8 +304,15 @@ input[type=date] { width: 100%; min-height: 42px; }
 .picked { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .row { padding: 8px 0; border-bottom: 1px solid #e2e8f0; }
 .print-sheet { display: none; }
-@media print { body * { visibility: hidden; } .print-sheet, .print-sheet * { visibility: visible; color: #000; }
-  .print-sheet { display: block; position: absolute; left: 0; top: 0; width: 100%; } }
+@media print {
+  /* remove (not just hide) everything except the sheet, so no blank pages remain */
+  body:has(.print-sheet) *:not(:has(.print-sheet)):not(.print-sheet):not(.print-sheet *) { display: none !important; }
+  body:has(.print-sheet), body:has(.print-sheet) *:has(.print-sheet), html:has(.print-sheet) {
+    margin: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; }
+  .print-sheet { display: block; color: #000; }
+  .print-sheet * { color: #000; }
+  .print-sheet > div { break-inside: avoid; }
+}
 
 .tree-controls { position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; gap: 8px; z-index: 2; }
 .tree-controls button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--border, #e2e8f0); background: rgba(255,255,255,0.95); font-size: 1.2rem; line-height: 1; cursor: pointer; box-shadow: 0 1px 4px rgba(15,23,42,0.15); }
