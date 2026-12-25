@@ -28,7 +28,7 @@ export default function Language() {
       for (const p of res.data ?? []) {
         for (const key of ['given_name', 'surname']) {
           const en: string = p[key] ?? '', ta: string = p[`${key}_ta`] ?? '';
-          if (ta && en) saved.push([en, ta]);
+          if (ta && en && !/[A-Za-z]/.test(ta)) saved.push([en, ta]);
           (en.match(/[A-Za-z]+/g) ?? []).forEach(w => names.add(w));
         }
       }

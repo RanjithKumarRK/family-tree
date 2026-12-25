@@ -5,7 +5,7 @@ const WORDS: Record<string, string> = { kali: 'காளி', kaliammal: 'கா
   kavitha: 'கவிதா', latha: 'லதா', mala: 'மாலா', valli: 'வள்ளி', ponnu: 'பொன்னு', pandiammal: 'பாண்டியம்மாள்', muthu: 'முத்து', karuppan: 'கருப்பன்',
   karuppaiah: 'கருப்பையா', ayyanar: 'அய்யனார்', palani: 'பழனி', velammal: 'வேலம்மாள்', seetha: 'சீதா', geetha: 'கீதா', sasikala: 'சசிகலா', kumar: 'குமார்', raj: 'ராஜ்', devi: 'தேவி', lakshmi: 'லட்சுமி', rani: 'ராணி',
   selvi: 'செல்வி', priya: 'பிரியா', ram: 'ராம்', krishnan: 'கிருஷ்ணன்', murugan: 'முருகன்', ammal: 'அம்மாள்', samy: 'சாமி', swamy: 'சாமி', chandrakala: 'சந்திரகலா', chandra: 'சந்திரா', kala: 'கலா', pandi: 'பாண்டி', saravanan: 'சரவணன்', kannan: 'கண்ணன்' };
-const LETTERS: Record<string, string> = { A: 'ஏ', B: 'பி', C: 'சி', D: 'டி', E: 'இ', G: 'ஜி', H: 'எச்', I: 'ஐ', J: 'ஜே', K: 'கே',
+const LETTERS: Record<string, string> = { F: 'எஃப்', O: 'ஓ', Q: 'க்யூ', W: 'டபிள்யூ', X: 'எக்ஸ்', Z: 'இசட்', A: 'ஏ', B: 'பி', C: 'சி', D: 'டி', E: 'இ', G: 'ஜி', H: 'எச்', I: 'ஐ', J: 'ஜே', K: 'கே',
   L: 'எல்', M: 'எம்', N: 'என்', P: 'பி', R: 'ஆர்', S: 'எஸ்', T: 'டி', U: 'யு', V: 'வி', Y: 'ஒய்' };
 const VOWELS: [string, string, string][] = [['aa', 'ஆ', 'ா'], ['ai', 'ஐ', 'ை'], ['au', 'ஔ', 'ௌ'], ['ee', 'ஈ', 'ீ'], ['ii', 'ஈ', 'ீ'],
   ['oo', 'ஊ', 'ூ'], ['uu', 'ஊ', 'ூ'], ['a', 'அ', ''], ['i', 'இ', 'ி'], ['u', 'உ', 'ு'], ['e', 'எ', 'ெ'], ['o', 'ஒ', 'ொ']];

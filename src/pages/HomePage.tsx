@@ -32,7 +32,7 @@ export default function HomePage() {
 
   return (
     <div>
-      <h1 className="page-title">Welcome{user?.email ? `, ${user.email}` : ''} 👋</h1>
+      <h1 className="page-title">Welcome{user?.email ? `, ${user.email.split('@')[0]}` : ''} 👋{user && <small style={{ display: 'block', fontSize: '0.85rem' }}>{role === 'super_admin' ? 'Super admin' : role === 'admin' ? 'Admin' : 'User'}</small>}</h1>
       {stats.persons === 0 && (
         <div className="card" style={{ borderColor: '#f59e0b', background: '#fffbeb' }}>
           <h3>⚠️ No family data yet</h3>
@@ -64,7 +64,7 @@ export default function HomePage() {
           <div style={{ fontSize: '0.85rem', color: '#64748b' }}>Declined</div>
         </div>
       </div>
-      {!ownPersonId && (
+      {!ownPersonId && role === 'user' && (
         <div className="card" style={{ borderColor: '#3b82f6', background: '#eff6ff' }}>
           <h3>👤 You're not in the tree yet</h3>
           <p>Add yourself so you can start editing your own details.</p>

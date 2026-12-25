@@ -348,3 +348,10 @@ input[type=date] { display: block; box-sizing: border-box; max-width: 100%; min-
 .modal p { white-space: pre-wrap; margin-bottom: 12px; }
 .modal input { width: 100%; box-sizing: border-box; margin-bottom: 12px; }
 .modal .action-row { margin-bottom: 0; }
+@media (max-width: 800px) {
+  .sidebar { flex-wrap: wrap; overflow: visible; }
+  .sidebar .nav-link { flex: 1 1 0; min-width: 0; font-size: 0.65rem; padding: 6px 1px; white-space: normal; overflow-wrap: anywhere; }
+  .list-table { font-size: 0.8rem; }
+  .list-table th, .list-table td { padding: 4px; overflow-wrap: anywhere; }
+}
+.tree-controls { top: auto; bottom: 10px; }

@@ -105,9 +105,18 @@ export default function PersonPage() {
     if (error) setMsg(error.message); else setData(await loadAllData());
   }
 
-  const removeButton = (p: Person, what: string) => canRemove && (
-    <button className="btn danger sm" disabled={busy} onClick={() => removeRelative(p, what)}>🗑️ Delete {what} from tree</button>
-  );
+  async function unlink(p: Person, what: string) {
+    if (!(await ask(`Unlink ${what} "${p.given_name} ${p.surname}"?\n\nOnly the connection is removed. Both people stay in the tree.`, '', 'Unlink'))) return;
+    setBusy(true); setMsg('');
+    const { error } = await supabase.rpc('unlink_relative', { p_person: person!.id, p_other: p.id });
+    setBusy(false);
+    if (error) setMsg(error.message); else setData(await loadAllData());
+  }
+
+  const removeButton = (p: Person, what: string) => canRemove && (<>
+    <button type="button" className="btn sm secondary" disabled={busy} onClick={() => unlink(p, what)}>🔗 Unlink {what}</button>{' '}
+    <button className="btn danger sm" disabled={busy} onClick={() => removeRelative(p, what)}>🗑️ Delete person</button>
+  </>  );
 
   async function handleDelete() {
     if (!person) return;

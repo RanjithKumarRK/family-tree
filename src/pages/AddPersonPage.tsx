@@ -50,11 +50,11 @@ export default function AddPersonPage() {
       <h1 className="page-title">➕ Add a person</h1>
       <p style={{ color: '#64748b', marginBottom: 16 }}>Open the person afterwards to add their relatives.</p>
       <form onSubmit={handleCreate}>
-        <div className="card">
+        <div className="card" onInput={() => setError('')}>
           <label>Given name *</label>
-          <input value={form.given_name} onChange={e => set('given_name', e.target.value)} />
+          <input autoComplete="off" autoCorrect="off" spellCheck={false} value={form.given_name} onChange={e => set('given_name', e.target.value)} />
           <label>Surname</label>
-          <input value={form.surname} onChange={e => set('surname', e.target.value)} />
+          <input autoComplete="off" autoCorrect="off" spellCheck={false} value={form.surname} onChange={e => set('surname', e.target.value)} />
           <label>Sex</label>
           <select value={form.sex} onChange={e => set('sex', e.target.value)}>
             <option value="U">Unknown</option><option value="M">Male</option><option value="F">Female</option>

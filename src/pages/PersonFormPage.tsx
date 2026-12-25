@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialog';
 import DateInput from '../components/DateInput';
 import { avatarOf } from '../lib/avatar';
 import { useEffect, useState } from 'react';
@@ -43,7 +44,7 @@ export default function PersonFormPage() {
   const isDirect = perm === 'direct' && !propose;
   const isApproval = perm === 'approval' || (perm === 'direct' && propose);
 
-  if (perm === 'none') return <div className="card">You don't have permission to edit this person.</div>;
+  if (perm === 'none') return <div className="card" onInput={() => setError('')}>You don't have permission to edit this person.</div>;
 
   function set<K extends keyof typeof form>(k: K, v: string) { setForm(f => ({ ...f, [k]: v })); }
 
@@ -84,11 +85,11 @@ export default function PersonFormPage() {
       <h1 className="page-title">{isDirect ? 'Edit' : 'Propose edit'} — {person.given_name} {person.surname}</h1>
       {isApproval && <div className="card" style={{ background: '#fef3c7', borderColor: '#f59e0b' }}>Your changes will be reviewed by an admin before going live.</div>}
       <form onSubmit={handleSave}>
-        <div className="card">
+        <div className="card" onInput={() => setError('')}>
           <label>Given name *</label>
-          <input value={form.given_name} onChange={e => set('given_name', e.target.value)} required />
+          <input autoComplete="off" autoCorrect="off" spellCheck={false} value={form.given_name} onChange={e => set('given_name', e.target.value)} required />
           <label>Surname</label>
-          <input value={form.surname} onChange={e => set('surname', e.target.value)} />
+          <input autoComplete="off" autoCorrect="off" spellCheck={false} value={form.surname} onChange={e => set('surname', e.target.value)} />
           <label>Sex</label>
           <select value={form.sex} onChange={e => set('sex', e.target.value)}>
             <option value="U">Unknown</option><option value="M">Male</option><option value="F">Female</option>
@@ -112,6 +113,11 @@ export default function PersonFormPage() {
           <label>Photo (optional)</label>
           {<img src={avatarOf(person)} alt="" className="person-photo" style={{ marginBottom: 8 }} />}
           <PhotoCrop onChange={setPhotoFile} />
+            {person.photo_url && <button type="button" className="btn sm secondary" onClick={async () => {
+              if (!(await ask('Remove this photo?', '', 'Remove'))) return;
+              const { error } = await supabase.from('persons').update({ photo_url: null }).eq('id', person.id);
+              if (error) alert(error.message); else setPerson({ ...person, photo_url: null as any });
+            }}>Remove photo</button>}
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button type="submit" className="btn" disabled={busy}>{busy ? 'Saving...' : isDirect ? 'Save' : 'Submit for approval'}</button>

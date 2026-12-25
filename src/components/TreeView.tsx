@@ -97,7 +97,7 @@ export default function TreeView({ root, focusId, initialCollapsed, highlight = 
       // keep the generations above visible when the chosen person still fits below them
       const top = (NODE_H / 2 + 16) * scale;
       const ty = top + (n.y + NODE_H) * scale < rect.height ? top : rect.height / 3 - n.y * scale;
-      svg.call(zoom.transform, d3.zoomIdentity.translate(rect.width / 2 - (n.x + offset) * scale, ty).scale(scale));
+      svg.call(zoom.transform, d3.zoomIdentity.translate(rect.width / 2 - (n.x + (widthOf(n.data) * scale <= rect.width - 16 ? 0 : offset)) * scale, ty).scale(scale));
       lastFocus.current = key;
     }
     return () => { svg.on('.zoom', null); };
@@ -108,7 +108,7 @@ export default function TreeView({ root, focusId, initialCollapsed, highlight = 
     const g = svgEl?.querySelector('g');
     if (!svgEl || !zoom || !g) return;
     const box = g.getBBox(), rect = svgEl.getBoundingClientRect();
-    const scale = Math.max(0.15, Math.min(1.2, (rect.width - 20) / box.width, (rect.height - 80) / box.height));
+    const scale = Math.max(0.05, Math.min(1.2, (rect.width - 20) / box.width, (rect.height - 80) / box.height));
     d3.select(svgEl).transition().duration(300).call(zoom.transform, d3.zoomIdentity
       .translate(rect.width / 2 - (box.x + box.width / 2) * scale, rect.height / 2 - (box.y + box.height / 2) * scale).scale(scale));
   }

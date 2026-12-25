@@ -63,9 +63,9 @@ export default function AddRelativePage() {
             <option value="sibling">Sibling</option>
           </select>
           <label>Given name *</label>
-          <input value={form.given_name} onChange={e => set('given_name', e.target.value)} required />
+          <input autoComplete="off" autoCorrect="off" spellCheck={false} value={form.given_name} onChange={e => set('given_name', e.target.value)} required />
           <label>Surname</label>
-          <input value={form.surname} onChange={e => set('surname', e.target.value)} />
+          <input autoComplete="off" autoCorrect="off" spellCheck={false} value={form.surname} onChange={e => set('surname', e.target.value)} />
           <label>Sex</label>
           <select value={form.sex} onChange={e => set('sex', e.target.value)}>
             <option value="U">Unknown</option><option value="M">Male</option><option value="F">Female</option>

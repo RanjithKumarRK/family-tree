@@ -12,6 +12,7 @@ export default function ListPage() {
   const { kind } = useParams<{ kind: string }>();
   const [data, setData] = useState<Data | null>(null);
   const [q, setQ] = useState('');
+  const [only, setOnly] = useState(0);
   useEffect(() => { loadAllData().then(setData); }, []);
   if (!data) return <div>Loading...</div>;
   const gen = generationsOf(data);
@@ -29,12 +30,17 @@ export default function ListPage() {
   const couples = [...wives].sort((a, b) => gen.get(a[0])! - gen.get(b[0])!)
     .flatMap(([h, list]) => list.map((w, i) => ({ husband: byId.get(h)!, wife: byId.get(w)!, order: list.length > 1 ? `${nth(i + 1)} wife` : '' })))
     .filter(c => match(`${fullName(c.husband)} ${fullName(c.wife)}`));
-  const people = data.persons.filter(p => match(fullName(p))).sort((a, b) => gen.get(a.id)! - gen.get(b.id)!);
+  const people = data.persons.filter(p => match(fullName(p)) && (!only || gen.get(p.id)! + 1 === only)).sort((a, b) => gen.get(a.id)! - gen.get(b.id)!);
 
   return (
     <div className="card">
       <h2>{families ? `Families (${couples.length})` : `People (${people.length})`}</h2>
       <input placeholder="Search" value={q} onChange={e => setQ(e.target.value)} />
+      {!families && <select value={only} onChange={e => setOnly(+e.target.value)}>
+        <option value={0}>All generations</option>
+        {[...new Set(gen.values())].sort((a, b) => a - b).map(g => <option key={g} value={g + 1}>Generation {g + 1}</option>)}
+      </select>}
+      {(families ? couples : people).length === 0 && <p>No matches found</p>}
       <div style={{ overflowX: 'auto' }}>
         <table className="list-table">
           <thead><tr>{(families ? ['S.No', 'Husband', 'Wife'] : ['S.No', 'Name', 'Gender', 'Gen']).map(h => <th key={h}>{h}</th>)}</tr></thead>

@@ -130,7 +130,7 @@ export default function LinkParentsPage() {
             <PersonSelect data={data} value={x.id} onChange={v => setSpouse(i, 'id', v)}
               filter={p => p.id !== id && (me.sex === 'U' || p.sex !== me.sex) && !added.some(a => a.id === p.id)} />
             {!x.id && <><label>Not found? Type the name to create</label>
-              <input value={x.name} onChange={e => setSpouse(i, 'name', e.target.value)} /></>}
+              <input autoComplete="off" autoCorrect="off" spellCheck={false} value={x.name} onChange={e => setSpouse(i, 'name', e.target.value)} /></>}
             <label>Marriage date (optional)</label>
             <DateInput value={x.married} onChange={v => setSpouse(i, 'married', v)} />
           </div>
@@ -143,7 +143,7 @@ export default function LinkParentsPage() {
         {kids.map((kid, i) => (
           <div key={i} className="row">
             <label>{ordinal(children.length + i + 1)} child name</label>
-            <input value={kid.name} onChange={e => setKid(i, 'name', e.target.value)} />
+            <input autoComplete="off" autoCorrect="off" spellCheck={false} value={kid.name} onChange={e => setKid(i, 'name', e.target.value)} />
             <select value={kid.sex} onChange={e => setKid(i, 'sex', e.target.value)}>
               <option value="U">Select gender</option><option value="M">Son</option><option value="F">Daughter</option>
             </select>
