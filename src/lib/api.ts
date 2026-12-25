@@ -202,9 +202,9 @@ export async function uploadPhoto(personId: string, file: File): Promise<{ url: 
 
 // keeps entry order, but children with birth dates are arranged oldest first
 export function byAge(list: Person[]): Person[] {
-  // an order set with Up / Down wins over birth dates
+  // start from the Up / Down order, so a child with no birth date stays where it was placed
   const rank = (p: any) => p.manual_order ?? 999;
-  if (list.some(p => rank(p) !== 999)) return [...list].sort((a, b) => rank(a) - rank(b));
+  list = [...list].sort((a, b) => rank(a) - rank(b));
   const key = (p: Person) => {
     const m = p.birth_date?.toUpperCase().match(/(?:(\d{1,2}) )?(?:([A-Z]{3}) )?(\d{4})/);
     return m ? +m[3] * 10000 + ('JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC'.indexOf(m[2] ?? 'JAN') / 3 + 1) * 100 + +(m[1] ?? 0) : null;

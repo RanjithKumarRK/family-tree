@@ -246,8 +246,8 @@ export default function PersonPage() {
                 {other && <small> {`${p.sex === 'M' ? 'Son' : p.sex === 'F' ? 'Daughter' : 'Child'} of ${other.given_name} ${other.surname}`}</small>}
                 {' '}{editButton(p)}
                 {children.length > 1 && !!user && (isAdmin || person.id === ownPersonId) && <>
-                  {' '}<button type="button" className="btn sm secondary" aria-label="Move up" disabled={busy || i === 0} onClick={() => moveChild(i, -1)}>▲</button>
-                  {' '}<button type="button" className="btn sm secondary" aria-label="Move down" disabled={busy || i === children.length - 1} onClick={() => moveChild(i, 1)}>▼</button>
+                  {' '}<button type="button" className="btn sm secondary" aria-label="Move up" disabled={busy || i === 0 || (!!p.birth_date && !!children[i - 1].birth_date)} onClick={() => moveChild(i, -1)}>▲</button>
+                  {' '}<button type="button" className="btn sm secondary" aria-label="Move down" disabled={busy || i === children.length - 1 || (!!p.birth_date && !!children[i + 1].birth_date)} onClick={() => moveChild(i, 1)}>▼</button>
                 </>}
                 {' '}{removeButton(p, p.sex === 'M' ? 'son' : p.sex === 'F' ? 'daughter' : 'child')}
               </div>
