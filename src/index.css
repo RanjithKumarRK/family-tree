@@ -325,3 +325,6 @@ input[type=date] { width: 100%; min-height: 42px; }
 .marriage { font-size: 0.8rem; color: #64748b; padding: 0 10px; }
 .marriage label, .marriage input, .marriage button, .marriage small { font-size: 0.8rem !important; }
 .marriage input[type=date] { min-height: 32px; padding: 4px 8px; }
+/* keep the serial number on the same line as the child's name */
+.child-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; }
+.child-row > .person-link { flex: 1; width: auto; min-width: 0; margin-bottom: 0; }
