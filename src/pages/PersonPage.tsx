@@ -95,6 +95,15 @@ export default function PersonPage() {
     if (error) setMsg(error.message); else setData(await loadAllData());
   }
 
+  async function moveChild(at: number, by: number) {
+    const ids = children.map(c => c.id);
+    [ids[at], ids[at + by]] = [ids[at + by], ids[at]];
+    setBusy(true); setMsg('');
+    const { error } = await supabase.rpc('set_child_order', { p_person: person!.id, p_children: ids });
+    setBusy(false);
+    if (error) setMsg(error.message); else setData(await loadAllData());
+  }
+
   const removeButton = (p: Person, what: string) => canRemove && (
     <button className="btn danger sm" disabled={busy} onClick={() => removeRelative(p, what)}>🗑️ Delete {what}</button>
   );
@@ -236,6 +245,10 @@ export default function PersonPage() {
               <div key={p.id}><small>{i + 1}.</small> <PersonLink p={p} />
                 {other && <small> {`${p.sex === 'M' ? 'Son' : p.sex === 'F' ? 'Daughter' : 'Child'} of ${other.given_name} ${other.surname}`}</small>}
                 {' '}{editButton(p)}
+                {children.length > 1 && !!user && (isAdmin || person.id === ownPersonId) && <>
+                  {' '}<button type="button" className="btn sm secondary" aria-label="Move up" disabled={busy || i === 0} onClick={() => moveChild(i, -1)}>▲</button>
+                  {' '}<button type="button" className="btn sm secondary" aria-label="Move down" disabled={busy || i === children.length - 1} onClick={() => moveChild(i, 1)}>▼</button>
+                </>}
                 {' '}{removeButton(p, p.sex === 'M' ? 'son' : p.sex === 'F' ? 'daughter' : 'child')}
               </div>
             );

@@ -19,8 +19,10 @@ export async function loadAllData(): Promise<{ persons: Person[]; families: Fami
   const [persons, families, familyChildren] = await Promise.all([
     fetchAll<Person>('persons', PERSON_COLUMNS),
     fetchAll<Family>('families', '*'),
-    fetchAll<FamilyChild>('family_children', 'family_id,child_id,child_order'),
+    fetchAll<FamilyChild>('family_children', '*'),
   ]);
+  const chosen = new Map(familyChildren.map((c: any) => [c.child_id, c.sort_order]));
+  persons.forEach((p: any) => { p.manual_order = chosen.get(p.id) ?? null; });
   return { persons, families: orderFamilies(families), familyChildren };
 }
 
@@ -200,6 +202,9 @@ export async function uploadPhoto(personId: string, file: File): Promise<{ url: 
 
 // keeps entry order, but children with birth dates are arranged oldest first
 export function byAge(list: Person[]): Person[] {
+  // an order set with Up / Down wins over birth dates
+  const rank = (p: any) => p.manual_order ?? 999;
+  if (list.some(p => rank(p) !== 999)) return [...list].sort((a, b) => rank(a) - rank(b));
   const key = (p: Person) => {
     const m = p.birth_date?.toUpperCase().match(/(?:(\d{1,2}) )?(?:([A-Z]{3}) )?(\d{4})/);
     return m ? +m[3] * 10000 + ('JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC'.indexOf(m[2] ?? 'JAN') / 3 + 1) * 100 + +(m[1] ?? 0) : null;
