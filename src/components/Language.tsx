@@ -70,17 +70,26 @@ export default function Language() {
         translate(node);
         if (node.nodeValue !== en) changed.set(node, { en, ta: node.nodeValue ?? '' });
       };
+      function placeholders() {
+        const map: Record<string, string> = { 'Search by name…': 'பெயர் மூலம் தேடு…', 'Search': 'தேடு', 'Search family': 'குடும்பத்தைத் தேடு',
+          'Type a name to search': 'பெயரைத் தட்டச்சு செய்து தேடு', 'Search name or e-mail': 'பெயர் அல்லது மின்னஞ்சல்', 'Search English name': 'ஆங்கிலப் பெயர்' };
+        document.querySelectorAll<HTMLInputElement>('input[placeholder]').forEach(i => {
+          if (map[i.placeholder]) { i.dataset.en = i.placeholder; i.placeholder = map[i.placeholder]; }
+        });
+      }
       const walk = (root: Node) => {
         if (root.nodeType === Node.TEXT_NODE) return convert(root);
         root.childNodes.forEach(walk);
       };
       walk(document.body);
-      observer = new MutationObserver(list => list.forEach(r => r.type === 'characterData' ? convert(r.target) : r.addedNodes.forEach(walk)));
+      placeholders();
+      observer = new MutationObserver(list => (placeholders(), list.forEach(r => r.type === 'characterData' ? convert(r.target) : r.addedNodes.forEach(walk))));
       observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     })();
     return () => {
       stopped = true;
       observer?.disconnect();
+      document.querySelectorAll<HTMLInputElement>('input[data-en]').forEach(i => { i.placeholder = i.dataset.en!; delete i.dataset.en; });
       changed.forEach(({ en, ta }, node) => { if (node.nodeValue === ta) node.nodeValue = en; });
     };
   }, [tamil, version]);

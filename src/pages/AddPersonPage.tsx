@@ -1,7 +1,7 @@
 import DateInput from '../components/DateInput';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createPersonDirect, submitChangeRequest } from '../lib/api';
+import { okToCreate, createPersonDirect, submitChangeRequest } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 
 export default function AddPersonPage() {
@@ -18,6 +18,7 @@ export default function AddPersonPage() {
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return;
+    if (!(await okToCreate([`${form.given_name} ${form.surname}`]))) return;
     setBusy(true); setError('');
     const values = { ...form, sex: form.sex as 'M' | 'F' | 'U', birth_date: form.birth_date || null, birth_place: form.birth_place || null, notes: form.notes || null };
     if (role === 'admin' || role === 'super_admin') {

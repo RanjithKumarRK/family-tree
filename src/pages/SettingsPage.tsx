@@ -8,7 +8,7 @@ interface UserRow { user_id: string; name: string; email: string; role: string; 
 const LABEL: Record<string, string> = { super_admin: 'Super admin', admin: 'Admin', user: 'User' };
 
 export default function SettingsPage() {
-  const { role, refreshRole } = useAuth();
+  const { user, role, refreshRole } = useAuth();
   const [users, setUsers] = useState<UserRow[]>([]);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,6 +36,7 @@ export default function SettingsPage() {
   return (
     <div>
       <h1 className="page-title">⚙️ Settings</h1>
+      <div className="card">Signed in as <strong style={{ overflowWrap: 'anywhere' }}>{user?.email}</strong><div>Your access: <strong>{LABEL[role] ?? role}</strong></div></div>
       <SetPassword />
       {seesAll && <Link to="/tamil-names" className="btn">Tamil spellings</Link>}
       <div className="card">

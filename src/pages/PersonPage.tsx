@@ -105,7 +105,7 @@ export default function PersonPage() {
   }
 
   const removeButton = (p: Person, what: string) => canRemove && (
-    <button className="btn danger sm" disabled={busy} onClick={() => removeRelative(p, what)}>🗑️ Delete {what}</button>
+    <button className="btn danger sm" disabled={busy} onClick={() => removeRelative(p, what)}>🗑️ Delete {what} from tree</button>
   );
 
   async function handleDelete() {
@@ -176,6 +176,7 @@ export default function PersonPage() {
           <Link to={`/tree/${person.id}`} className="btn secondary">🌳 View as tree root</Link>
         </div>
       )}
+      <button type="button" className="btn sm secondary" onClick={() => window.history.back()}>← Back</button>
       <TamilName person={person} />
       {msg && <div className="card" style={{ background: '#dcfce7', borderColor: '#16a34a' }}>{msg}</div>}
       {(age !== null || person.birth_date || person.birth_place || person.death_date || person.death_place || person.notes) && (

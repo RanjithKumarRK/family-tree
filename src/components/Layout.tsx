@@ -13,11 +13,11 @@ export default function Layout() {
     if (!user) return;
     const key = `asked-claim-${user.id}`;
     supabase.from('persons').select('id').eq('user_id', user.id).limit(1).then(({ data, error }) => {
-      if (error || data?.length || localStorage.getItem(key)) return;
+      if (error || data?.length || localStorage.getItem(key) || role === 'admin' || role === 'super_admin') return;
       localStorage.setItem(key, '1');
       go('/add-me');
     });
-  }, [user?.id]);
+  }, [user?.id, role]);
   const location = useLocation();
   const navigate = useNavigate();
   const [pendingCount, setPendingCount] = useState(0);

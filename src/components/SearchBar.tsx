@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import type { Person } from '../lib/types';
 
@@ -12,9 +12,12 @@ export default function SearchBar() {
   const [persons, setPersons] = useState<Person[]>([]);
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  useEffect(() => { setQ(''); setOpen(false); }, [pathname]);
+  // reload on every page change and each time the box is opened, so new people are found
   useEffect(() => {
     supabase.from('persons').select('id,given_name,surname,sex,birth_date,is_living').then(({ data }) => setPersons((data ?? []) as Person[]));
-  }, []);
+  }, [pathname, open]);
   const results = useMemo(() => {
     const query = q.trim().toLowerCase();
     if (!query) return [];

@@ -95,12 +95,25 @@ export default function TreeView({ root, focusId, initialCollapsed, highlight = 
       const rect = container.getBoundingClientRect();
       const at = n.data.spouses.findIndex((s: Person) => s.id === focusId) + 1; // 0 = the person's own card
       const offset = -widthOf(n.data) / 2 + at * (CARD_W + GAP) + CARD_W / 2;
-      const scale = Math.min(1.1, rect.width / (NODE_W + 30));
-      svg.call(zoom.transform, d3.zoomIdentity.translate(rect.width / 2 - (n.x + offset) * scale, rect.height / 3 - n.y * scale).scale(scale));
+      const scale = Math.max(0.35, Math.min(1.1, rect.width / (Math.max(NODE_W, widthOf(n.data)) + 30)));
+      // keep the generations above visible when the chosen person still fits below them
+      const top = (NODE_H / 2 + 16) * scale;
+      const ty = top + (n.y + NODE_H) * scale < rect.height ? top : rect.height / 3 - n.y * scale;
+      svg.call(zoom.transform, d3.zoomIdentity.translate(rect.width / 2 - (n.x + offset) * scale, ty).scale(scale));
       lastFocus.current = key;
     }
     return () => { svg.on('.zoom', null); };
   }, [nodes, root.id, focusId]);
+
+  function fit() {
+    const svgEl = svgRef.current, zoom = zoomRef.current;
+    const g = svgEl?.querySelector('g');
+    if (!svgEl || !zoom || !g) return;
+    const box = g.getBBox(), rect = svgEl.getBoundingClientRect();
+    const scale = Math.max(0.15, Math.min(1.2, (rect.width - 20) / box.width, (rect.height - 80) / box.height));
+    d3.select(svgEl).transition().duration(300).call(zoom.transform, d3.zoomIdentity
+      .translate(rect.width / 2 - (box.x + box.width / 2) * scale, rect.height / 2 - (box.y + box.height / 2) * scale).scale(scale));
+  }
 
   function zoomBy(factor: number) {
     const svgEl = svgRef.current, zoom = zoomRef.current;
@@ -196,6 +209,7 @@ export default function TreeView({ root, focusId, initialCollapsed, highlight = 
       <div className="tree-controls">
         <button type="button" aria-label="Zoom in" onClick={() => zoomBy(1.3)}>+</button>
         <button type="button" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.3)}>−</button>
+        <button type="button" aria-label="Fit to screen" onClick={fit}>⤢</button>
       </div>
       <div className="tree-hint">Pinch / scroll to zoom · Drag to pan · Tap a card · ± expands a branch</div>
     </div>

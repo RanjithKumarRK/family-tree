@@ -107,6 +107,7 @@ export default function ReportsPage() {
       </div>
       <div className="card">
         <h3>Generation summary</h3>
+        <small>Counts only the chosen root person and descendants, not everyone in the tree.</small>
         {Object.entries(generations).sort(([a], [b]) => +a - +b).map(([depth, people]) => (
           <div key={depth} style={{ marginBottom: 8 }}><strong>Generation {+depth + 1}</strong> — {people.length} people</div>
         ))}

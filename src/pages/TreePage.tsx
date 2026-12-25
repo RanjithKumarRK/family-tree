@@ -73,7 +73,7 @@ export default function TreePage() {
         : <Link to="/add-me" className="btn sm success">👤 Add me</Link>}
       </>}
       {!rootId && main && <button type="button" className={`btn sm ${showGen || pick.gen ? '' : 'secondary'}`} onClick={() => setShowGen(!showGen)}>
-        🔎 Gen view{pick.gen ? ` (${pick.gen})` : ''} {showGen ? '▲' : '▼'}
+        🔎 Generation view{pick.gen ? ` (${pick.gen})` : ''} {showGen ? '▲' : '▼'}
       </button>}
     </div>
   );

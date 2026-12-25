@@ -334,3 +334,4 @@ input[type=date] { width: 100%; min-height: 42px; }
 .gen-filter { padding: 8px 10px; margin-bottom: 8px; }
 .gen-filter label, .gen-filter select, .gen-filter input, .gen-filter button { font-size: 0.85rem; }
 .gen-filter select, .gen-filter input[type=text], .gen-filter input:not([type]) { min-height: 34px; padding: 4px 8px; margin-bottom: 6px; }
+input[type=date] { display: block; box-sizing: border-box; max-width: 100%; min-width: 0; -webkit-appearance: none; appearance: none; }

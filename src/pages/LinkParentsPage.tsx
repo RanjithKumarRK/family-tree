@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
-import { loadAllData, findSpouses, findChildren } from '../lib/api';
+import { okToCreate, loadAllData, findSpouses, findChildren } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import PersonSelect, { Data, fullName } from '../components/PersonSelect';
 import DateInput from '../components/DateInput';
@@ -17,6 +17,8 @@ export default function LinkParentsPage() {
   const [data, setData] = useState<Data | null>(null);
   const [father, setFather] = useState('');
   const [mother, setMother] = useState('');
+  const [fatherName, setFatherName] = useState('');
+  const [motherName, setMotherName] = useState('');
   const [added, setAdded] = useState([emptySpouse]);
   const [kids, setKids] = useState([empty]);
   const [busy, setBusy] = useState(false);
@@ -54,18 +56,30 @@ export default function LinkParentsPage() {
 
   async function save() {
     const named = kids.filter(k => k.name.trim());
+    const newFather = !hasFather && !father ? fatherName.trim() : '';
+    const newMother = !hasMother && !mother ? motherName.trim() : '';
     if (named.length && choices.length > 1 && named.some(k => !otherOf(k))) { setError(`Choose the ${otherLabel.toLowerCase()} for each child`); return; }
     const childrenOf = (key: string) => named.filter(k => otherOf(k) === key).map(({ name, sex, birth_date }) => ({ name, sex, birth_date }));
     const calls = choices.map(c => ({ spouse: c.id, name: c.name, children: childrenOf(c.key), isNew: !spouses.some(s => s.spouse.id === c.id) }))
       .filter(c => c.isNew || c.children.length);
     if (!choices.length && named.length) calls.push({ spouse: '', name: '', children: childrenOf(''), isNew: false });
-    if ((father || mother) && !calls.length) calls.push({ spouse: '', name: '', children: [], isNew: false });
+    if ((father || mother || newFather || newMother) && !calls.length) calls.push({ spouse: '', name: '', children: [], isNew: false });
     if (!calls.length) { navigate('/tree'); return; }
+    if (!(await okToCreate([newFather, newMother, ...calls.map(c => c.name), ...named.map(k => k.name)]))) return;
     setBusy(true); setError('');
+    // create typed parents first, then link them like any other
+    let dad = father, mum = mother;
+    for (const [name, sex] of [[newFather, 'M'], [newMother, 'F']]) {
+      if (!name) continue;
+      const { data: newId, error } = await supabase.rpc('create_parent', { p_person: id, p_name: name, p_sex: sex });
+      if (error) { setBusy(false); setError(error.message); return; }
+      if (sex === 'M') { dad = newId; setFather(newId); setFatherName(''); }
+      else { mum = newId; setMother(newId); setMotherName(''); }
+    }
     for (let i = 0; i < calls.length; i++) {
       const c = calls[i];
       const { error } = await supabase.rpc('save_family', {
-        p_person: id, p_father: i === 0 ? father || null : null, p_mother: i === 0 ? mother || null : null,
+        p_person: id, p_father: i === 0 ? dad || null : null, p_mother: i === 0 ? mum || null : null,
         p_spouse: c.spouse || null, p_spouse_name: c.spouse ? null : c.name, p_children: c.children,
       });
       const married = c.isNew ? added.find(x => c.spouse ? x.id === c.spouse : !x.id && x.name.trim() === c.name)?.married : '';
@@ -95,6 +109,8 @@ export default function LinkParentsPage() {
             {data.persons.filter(p => partnersOf(hasMother).includes(p.id)).map(p => <option key={p.id} value={p.id}>{fullName(p)}</option>)}
           </select>
         ) : <PersonSelect data={data} value={father} onChange={setFather} filter={p => p.id !== id && p.sex !== 'F' && fits(mother, p.id)} />}
+        {!hasFather && !father && <><label>Father not found? Type the name to create</label>
+          <input value={fatherName} onChange={e => setFatherName(e.target.value)} /></>}
         <label>Mother</label>
         {hasMother ? <p>{nameOf(hasMother)}</p> : partnersOf(hasFather || father).length ? (
           <select value={mother} onChange={e => setMother(e.target.value)}>
@@ -102,6 +118,8 @@ export default function LinkParentsPage() {
             {data.persons.filter(p => partnersOf(hasFather || father).includes(p.id)).map(p => <option key={p.id} value={p.id}>{fullName(p)}</option>)}
           </select>
         ) : <PersonSelect data={data} value={mother} onChange={setMother} filter={p => p.id !== id && p.sex !== 'M'} />}
+        {!hasMother && !mother && <><label>Mother not found? Type the name to create</label>
+          <input value={motherName} onChange={e => setMotherName(e.target.value)} /></>}
       </div>
       <div className="card">
         <h3>{partner} (optional)</h3>

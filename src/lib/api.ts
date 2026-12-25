@@ -237,3 +237,13 @@ export function buildFamilyView(persons: Person[], families: Family[], familyChi
   }
   return tree;
 }
+
+// asks before creating someone whose name is already in the tree
+export async function okToCreate(names: string[]): Promise<boolean> {
+  const { data } = await supabase.from('persons').select('given_name,surname,birth_date');
+  const norm = (t: string) => t.toLowerCase().replace(/[^a-z\u0b80-\u0bff]/g, '');
+  const found = (data ?? []).filter((p: any) => names.some(n => n.trim() &&
+    [norm(`${p.given_name}${p.surname ?? ''}`), norm(p.given_name)].includes(norm(n))));
+  return !found.length || window.confirm(`A person with this name already exists:\n${found.slice(0, 5)
+    .map((p: any) => `- ${p.given_name} ${p.surname ?? ''} ${p.birth_date ?? ''}`).join('\n')}\n\nCreate anyway? (Cancel, then use the search to open the existing one.)`);
+}
