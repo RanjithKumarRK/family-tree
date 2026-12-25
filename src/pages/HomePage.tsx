@@ -40,6 +40,12 @@ export default function HomePage() {
           {role === 'super_admin' && <Link to="/import" className="btn">Go to Import</Link>}
         </div>
       )}
+      <div className="action-row">
+        <Link to="/list/people" className="btn sm secondary">📋 People list</Link>
+        <Link to="/list/families" className="btn sm secondary">👪 Families list</Link>
+        {(role === 'admin' || role === 'super_admin') && <Link to="/add-person" className="btn sm">➕ Add person</Link>}
+        {ownPersonId ? <Link to="/link-parents" className="btn sm success">👨‍👩‍👧 My family</Link> : <Link to="/add-me" className="btn sm success">👤 Add me</Link>}
+      </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12, marginBottom: 20 }}>
         <Link to="/list/people" className="card" style={{ textAlign: 'center' }}>
           <div style={{ fontSize: '2rem', fontWeight: 700 }}>{stats.persons}</div>

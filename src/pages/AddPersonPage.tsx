@@ -1,23 +1,27 @@
+import PhotoCrop from '../components/PhotoCrop';
+import { ask } from '../lib/dialog';
+import { uploadPhoto, updatePersonDirect } from '../lib/api';
 import DateInput from '../components/DateInput';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { okToCreate, createPersonDirect, submitChangeRequest } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 
 export default function AddPersonPage() {
-  const { user, ownPersonId, role } = useAuth();
+  const { user, role } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ given_name: '', surname: '', sex: 'U', birth_date: '', birth_place: '', notes: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => { if (ownPersonId) navigate(`/person/${ownPersonId}`); }, [ownPersonId]);
+  const [photo, setPhoto] = useState<File | null>(null);
 
   function set<K extends keyof typeof form>(k: K, v: string) { setForm(f => ({ ...f, [k]: v })); }
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return;
+    if (!form.given_name.trim()) { setError('Please enter the given name'); return; }
     if (!(await okToCreate([`${form.given_name} ${form.surname}`]))) return;
     setBusy(true); setError('');
     const values = { ...form, sex: form.sex as 'M' | 'F' | 'U', birth_date: form.birth_date || null, birth_place: form.birth_place || null, notes: form.notes || null };
@@ -25,7 +29,13 @@ export default function AddPersonPage() {
       const { data, error } = await createPersonDirect(values);
       setBusy(false);
       if (error || !data) { setError(error?.message ?? 'Failed'); return; }
-      navigate(`/family/${data.id}`);
+      if (photo) {
+        const up = await uploadPhoto(data.id, photo);
+        const saved = up.error ? up : await updatePersonDirect(data.id, { photo_url: up.url });
+        if (saved.error) await ask('Person added, but the photo was not saved. You can add it from Edit.', '', 'OK', false);
+      }
+      const next = await ask(`${form.given_name} has been added.`, '', 'Add family details', true);
+      navigate(next ? `/family/${data.id}` : `/person/${data.id}`);
     } else {
       const { error } = await submitChangeRequest({ operation: 'create', targetType: 'person', targetId: null, payload: values, summary: `Add person: ${form.given_name} ${form.surname}` });
       setBusy(false);
@@ -42,7 +52,7 @@ export default function AddPersonPage() {
       <form onSubmit={handleCreate}>
         <div className="card">
           <label>Given name *</label>
-          <input value={form.given_name} onChange={e => set('given_name', e.target.value)} required />
+          <input value={form.given_name} onChange={e => set('given_name', e.target.value)} />
           <label>Surname</label>
           <input value={form.surname} onChange={e => set('surname', e.target.value)} />
           <label>Sex</label>
@@ -56,7 +66,9 @@ export default function AddPersonPage() {
           <label>Notes</label>
           <textarea value={form.notes} onChange={e => set('notes', e.target.value)} />
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        {(role === 'admin' || role === 'super_admin') && <><label>Photo (optional)</label><PhotoCrop onChange={setPhoto} /></>}
+          {error && <div className="error-msg">{error}</div>}
+          <div style={{ display: 'flex', gap: 8 }}>
           <button type="submit" className="btn success" disabled={busy}>{busy ? 'Creating...' : 'Add person'}</button>
           <button type="button" className="btn secondary" onClick={() => navigate('/tree')}>Cancel</button>
         </div>

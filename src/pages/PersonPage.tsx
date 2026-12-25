@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialog';
 import MarriageDate from '../components/MarriageDate';
 import TamilName from '../components/TamilName';
 import { avatarOf } from '../lib/avatar';
@@ -73,7 +74,7 @@ export default function PersonPage() {
       + (kids.length ? `\n\nThese ${kids.length} children will ALSO be deleted:\n${kids.map(k => '- ' + label(k)).join('\n')}` : '')
       + (all.some(x => x.user_id) ? '\n\nWarning: a login account is linked to someone in this list.' : '')
       + '\n\nThis cannot be undone. Type DELETE to confirm:';
-    if (prompt(text) !== 'DELETE') return;
+    if (!(await ask(text, 'DELETE', 'Delete'))) return;
     setBusy(true); setMsg('');
     const { error } = await supabase.from('persons').delete().in('id', all.map(x => x.id));
     setBusy(false);
@@ -111,7 +112,7 @@ export default function PersonPage() {
   async function handleDelete() {
     if (!person) return;
     const m = `Delete "${person.given_name} ${person.surname}"?\n\nThis person is:\n- Spouse of ${spouses.length} partner(s)\n- Parent of ${children.length} child(ren)\n- Child of ${parents.length} parent(s)\n\nDescendants stay in the tree. Type DELETE to confirm:`;
-    if (prompt(m) !== 'DELETE') return;
+    if (!(await ask(m, 'DELETE', 'Delete'))) return;
     setBusy(true);
     const { error } = await deletePersonDirect(person.id);
     setBusy(false);

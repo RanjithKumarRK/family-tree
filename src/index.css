@@ -335,3 +335,16 @@ input[type=date] { width: 100%; min-height: 42px; }
 .gen-filter label, .gen-filter select, .gen-filter input, .gen-filter button { font-size: 0.85rem; }
 .gen-filter select, .gen-filter input[type=text], .gen-filter input:not([type]) { min-height: 34px; padding: 4px 8px; margin-bottom: 6px; }
 input[type=date] { display: block; box-sizing: border-box; max-width: 100%; min-width: 0; -webkit-appearance: none; appearance: none; }
+/* menus and buttons on small screens */
+.nav-link { white-space: nowrap; }
+.header-user button { white-space: nowrap; }
+@media (max-width: 800px) {
+  .sidebar { overflow-x: auto; justify-content: flex-start; }
+  .sidebar .nav-link { flex: 0 0 auto; font-size: 0.75rem; }
+  .action-row .btn { flex: 1 1 140px; text-align: center; justify-content: center; }
+}
+.modal-back { position: fixed; inset: 0; z-index: 100; background: rgba(15,23,42,0.6); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.modal { background: #fff; color: #0f172a; border-radius: 14px; padding: 18px; width: 100%; max-width: 380px; max-height: 80vh; overflow-y: auto; }
+.modal p { white-space: pre-wrap; margin-bottom: 12px; }
+.modal input { width: 100%; box-sizing: border-box; margin-bottom: 12px; }
+.modal .action-row { margin-bottom: 0; }
