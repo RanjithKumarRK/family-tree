@@ -10,7 +10,7 @@ export default function ReportsPage() {
   const [data, setData] = useState<{ persons: Person[]; families: Family[]; familyChildren: FamilyChild[] } | null>(null);
   const [selectedRoot, setSelectedRoot] = useState<string>('');
   const [exportId, setExportId] = useState<string>('');
-  const { ownPersonId } = useAuth();
+  const { ownPersonId, role } = useAuth();
   useEffect(() => { if (ownPersonId) setExportId(ownPersonId); }, [ownPersonId]);
 
   useEffect(() => {
@@ -126,7 +126,7 @@ export default function ReportsPage() {
         <label>Whose family? (leave empty for the whole tree)</label>
         <PersonSelect data={data} value={exportId} onChange={setExportId} />
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button className="btn" onClick={exportGedcom}>📄 Export GEDCOM</button>
+          {role === 'super_admin' && <button className="btn" onClick={exportGedcom}>📄 Export GEDCOM</button>}
           <button className="btn secondary" onClick={exportCsv}>📊 Export CSV</button>
           <button className="btn secondary" onClick={() => window.print()}>🖨️ Print / Save PDF</button>
         </div>
